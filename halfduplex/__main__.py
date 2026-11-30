@@ -25,6 +25,8 @@ def main():
     run.add_argument("--bob-model")
     run.add_argument("--limit", type=int)
     run.add_argument("--jobs", type=int, help="Сколько игр одновременно запускать в режиме episode")
+    run.add_argument("--universal-prompt", action=argparse.BooleanOptionalAction,
+                     help="Общий промпт с самопроверкой и личными записями для всех задач")
     run.add_argument("--self-check", action=argparse.BooleanOptionalAction,
                      help="Просить модель самостоятельно проверять вычисления перед ходом")
     run.add_argument("--explain-deviations", action=argparse.BooleanOptionalAction,
@@ -84,7 +86,7 @@ def main():
                 config = replace(config, **{role: replace(getattr(config, role), model=model)})
         if args.limit is not None:
             config = replace(config, case_limit=args.limit)
-        option_keys = ("jobs", "self_check", "explain_deviations", "record_calculations", "track_bob_accumulator",
+        option_keys = ("jobs", "universal_prompt", "self_check", "explain_deviations", "record_calculations", "track_bob_accumulator",
                        "allow_bob_accumulator_correction", "track_alice_second_pass", "track_alice_accumulator")
         overrides = {key: getattr(args, key) for key in option_keys if getattr(args, key) is not None}
         if overrides:

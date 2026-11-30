@@ -197,7 +197,7 @@ def _run_steps(config: RunConfig, log: RunLog, pairs: list[tuple[str, str]]) -> 
 def run_experiment(config: RunConfig) -> RunResult:
     label = f"{config.task}-{config.channel}_n{config.n}_seed{config.seed}"
     log = RunLog(config.output_dir, fsync=config.fsync, explain_deviations=config.explain_deviations,
-                 record_calculations=config.record_calculations, label=label)
+                 record_calculations=config.logs_calculations, label=label)
     print(f"Каталог прогона: {log.directory}", flush=True)
     header = {"schema_version": 2, "mode": config.experiment, "protocol": config.protocol,
               "implementation": config.implementation.name,

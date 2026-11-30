@@ -4,6 +4,7 @@
   "protocol": "specialized",
   "n": 5,
   "experiment": "episode",
+  "universal_prompt": true,
   "alice": {
     "backend": "codex",
     "model": null,

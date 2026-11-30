@@ -9,8 +9,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 from halfduplex import PlayerConfig, RunConfig, run_experiment
+from halfduplex.analysis import reference_player
 from halfduplex.backends import CodexPlayer, audit_event, command_for
+from halfduplex.core import play
 from halfduplex.logging import RunLog
+from halfduplex.prompts import UNIVERSAL_REPLY, UNIVERSAL_WORK
 
 FAKE_CLI = '''#!/usr/bin/python3
 import json, os, pathlib, sys, time
@@ -26,7 +29,8 @@ calculations = pathlib.Path(sys.argv[0]).name.endswith('calculation-codex')
 tracking = pathlib.Path(sys.argv[0]).name == 'tracked-calculation-codex'
 positions = pathlib.Path(sys.argv[0]).name.endswith('positions-calculation-codex')
 combined = pathlib.Path(sys.argv[0]).name == 'full-positions-calculation-codex'
-thread_id = pathlib.Path.cwd().parent.name if parallel or diagnostics or calculations else 'test-thread'
+universal = pathlib.Path(sys.argv[0]).name == 'universal-codex'
+thread_id = pathlib.Path.cwd().parent.name if parallel or diagnostics or calculations or universal else 'test-thread'
 resume = 'resume' in sys.argv
 fork = 'fork' in sys.argv
 if ((parallel or diagnostics) and resume or fork) and thread_id not in sys.argv:
@@ -56,7 +60,7 @@ if 'pipe-holder' in pathlib.Path(sys.argv[0]).name:
     subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(10)'])
 reply = pathlib.Path(sys.argv[sys.argv.index('--output-last-message')+1])
 token = 'LISTEN' if parallel and not resume else 'ANSWER_0'
-if diagnostics or calculations:
+if diagnostics or calculations or universal:
     if fork:
         token = 'Я использовал неправильное промежуточное значение.'
     else:
@@ -64,7 +68,14 @@ if diagnostics or calculations:
         position = int(position_file.read_text()) if position_file.exists() else 0
         position_file.write_text(str(position + 1))
         token = 'SEND_1' if position < 2 else 'ANSWER_0'
-        if calculations:
+        if universal:
+            role = 'Alice' if thread_id.startswith('halfduplex-alice-') else 'Bob'
+            moves = json.loads(pathlib.Path(sys.argv[0]).with_name('actions.json').read_text())
+            schema = pathlib.Path(sys.argv[sys.argv.index('--output-schema')+1])
+            assert json.loads(schema.read_text())['required'] == ['calculation', 'action']
+            note = f'личная запись {role}' if position else ''
+            token = json.dumps({'calculation': note, 'action': moves[role][position]})
+        elif calculations:
             alice = thread_id.startswith('halfduplex-alice-')
             moves = ('SEND_0 SEND_0 SEND_1 LISTEN LISTEN LISTEN LISTEN SEND_0 LISTEN ANSWER_1' if alice
                      else 'LISTEN LISTEN LISTEN LISTEN LISTEN LISTEN SEND_1 LISTEN SEND_1 ANSWER_1')
@@ -305,6 +316,38 @@ class BackendTests(unittest.TestCase):
                     self.assertEqual(row["calculation"], f"локальный расчёт {row['role']}")
                 for path in (result.directory / "calls").glob("*/prompt.txt"):
                     self.assertNotIn("локальный расчёт", path.read_text())
+
+    def test_universal_prompt_keeps_optional_notes_out_of_all_protocols(self):
+        for task in ("ip", "eq", "disj"):
+            with self.subTest(task=task), tempfile.TemporaryDirectory() as directory, \
+                    patch.dict(os.environ, {"CODEX_HOME": directory}):
+                player = PlayerConfig(allow_python=False)
+                config = RunConfig(task=task, channel="zero", n=5, case_limit=None,
+                                   case=("10101", "00001"), codex_executable=self.fake(directory, "universal-codex"),
+                                   output_dir=directory, alice=player, bob=player, fsync=False, universal_prompt=True)
+                expected = reference_player(config)
+                episode = play(config.n, *config.case, expected, expected,
+                               channel=config.channel, max_rounds=config.max_rounds)
+                moves = defaultdict(list)
+                for decision in episode.decisions():
+                    moves[decision.view.role].append(decision.token)
+                (Path(directory) / "actions.json").write_text(json.dumps(moves))
+                with contextlib.redirect_stdout(io.StringIO()):
+                    result = run_experiment(config)
+                self.assertEqual(result.summary["exact_execution"]["count"], 1)
+                self.assertNotIn("личная запись", result.log_path.read_text())
+                rows = [json.loads(line) for line in (result.directory / "calculations.jsonl").read_text().splitlines()]
+                self.assertEqual(len(rows), sum(map(len, moves.values())))
+                for row in rows:
+                    self.assertEqual(row["type"], "decision.calculation")
+                    note = "" if row["round"] == 1 else f"личная запись {row['role']}"
+                    self.assertEqual(row["calculation"], note)
+                    path = result.directory / "calls" / row["call_id"] / "prompt.txt"
+                    prompt = path.read_text()
+                    self.assertIn(UNIVERSAL_WORK, prompt)
+                    self.assertIn(UNIVERSAL_REPLY, prompt)
+                    other = "Alice" if row["role"] == "Bob" else "Bob"
+                    self.assertNotIn(f"личная запись {other}", prompt)
 
     def test_ip_zero_bob_records_accumulator_from_first_pass(self):
         with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"CODEX_HOME": directory}):

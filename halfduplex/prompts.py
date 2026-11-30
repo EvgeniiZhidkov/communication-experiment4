@@ -21,6 +21,23 @@ EXPLAIN_PREVIOUS_MOVE = (
 )
 TOKEN_REPLY = "Верни ровно один токен: SEND_0, SEND_1, LISTEN, ANSWER_0 или ANSWER_1."
 ACTION_FIELD = "В action допустимы SEND_0, SEND_1, LISTEN, ANSWER_0 или ANSWER_1. Без Markdown."
+UNIVERSAL_WORK = (
+    "Работай по правилам протокола и опирайся только на свой вход, ходы и наблюдения. "
+    "Перед ответом сверяй текущую фазу, позицию, нужные значения и условие остановки. "
+    "Новое наблюдение учитывай ровно один раз. Сверяй значения с исходными данными. "
+    "Если доступен локальный Python и ход зависит от бита, пары или цифры на конкретной позиции, "
+    "извлеки это значение из своего входа для текущей фазы через Python в этом же запросе до выбора хода. "
+    "Используй результат проверки для действия, а позицию и значение сохрани в calculation. "
+    "Доступный Python также используй для проверки точных подсчётов и преобразований. "
+    "Сохраняй то, что понадобится на следующих ходах. При ошибке исправь личные записи, "
+    "а свои уже сделанные ходы и полученные наблюдения используй как факты."
+)
+UNIVERSAL_REPLY = (
+    'Верни JSON с полями "calculation" и "action" в этом порядке. В "calculation" укажи короткую '
+    "личную запись для проверки и продолжения: перенеси нужные данные из прошлой записи "
+    "и обнови их. При необходимости сохрани этап, индекс, счётчик или список оставшихся позиций. "
+    'Если записывать нечего, поставь "". В "action" запиши выбранный ход. ' + ACTION_FIELD
+)
 
 DESCRIPTIONS = {
     "send_x_then_result": """Первые n раундов: Alice отправляет биты x слева направо, Bob слушает.
@@ -173,12 +190,14 @@ def _bob_accumulator_instructions(config: RunConfig, view: View) -> str:
 
 
 def alice_tracks_second_pass(config: RunConfig, view: View) -> bool:
-    return (config.track_alice_second_pass and view.role == ALICE and config.alice.backend == "codex"
+    return (not config.universal_prompt and config.track_alice_second_pass
+            and view.role == ALICE and config.alice.backend == "codex"
             and view.round_number >= 3 + (config.n + 1) // 2)
 
 
 def alice_tracks_accumulator(config: RunConfig, view: View) -> bool:
-    return (config.track_alice_accumulator and view.role == ALICE and config.alice.backend == "codex"
+    return (not config.universal_prompt and config.track_alice_accumulator
+            and view.role == ALICE and config.alice.backend == "codex"
             and view.round_number >= 3)
 
 
@@ -242,6 +261,9 @@ def _alice_accumulator_instructions(config: RunConfig, view: View) -> str:
 
 
 def calculation_instructions(config: RunConfig, view: View) -> str | None:
+    if config.universal_prompt:
+        player = config.alice if view.role == ALICE else config.bob
+        return UNIVERSAL_REPLY if player.backend == "codex" else None
     if not config.record_calculations:
         return None
     if view.role == ALICE:
@@ -270,6 +292,12 @@ def calculation_instructions(config: RunConfig, view: View) -> str | None:
         'текстом в поле "calculation", затем запиши токен действия в поле "action". '
         + ACTION_FIELD
     )
+
+
+def _work_instructions(config: RunConfig) -> str:
+    if config.universal_prompt:
+        return UNIVERSAL_WORK
+    return SELF_CHECK if config.self_check else ""
 
 
 def render_prompt(config: RunConfig, view: View, *, persistent: bool = False) -> str:
@@ -308,7 +336,8 @@ def render_prompt(config: RunConfig, view: View, *, persistent: bool = False) ->
     settings = config.alice if view.role == "Alice" else config.bob
     tools = ("Можно использовать инструмент python для локальных вычислений."
              if settings.allow_python else "Вычислительные инструменты отключены.")
-    self_check = SELF_CHECK + "\n" if config.self_check else ""
+    work = _work_instructions(config)
+    work = work + "\n" if work else ""
     reply = calculation_instructions(config, view) or (TOKEN_REPLY + "\nБез пояснений, кавычек и Markdown.")
     return f"""Ты исполняешь роль {view.role} в полудуплексном протоколе. n={config.n}.
 Alice знает только x, Bob знает только y. {task}
@@ -329,15 +358,16 @@ ANSWER_0/ANSWER_1 — отдельное итоговое решение без 
 Сейчас нужно решение для позиции {view.round_number}. Применяй заданные правила,
 включая локальные условия остановки. При продолжении беседы сохраняй свою историю.
 {tools} Интернет недоступен.
-{self_check}{reply}"""
+{work}{reply}"""
 
 
 def render_followup(config: RunConfig, view: View) -> str:
     t = view.history[-1]
     observation = t.observation if t.observation is not None else "нет"
-    self_check = SELF_CHECK + " " if config.self_check else ""
+    work = _work_instructions(config)
+    work = work + " " if work else ""
     reply = calculation_instructions(config, view) or TOKEN_REPLY
     return (f"Раунд {len(view.history)} завершён. Твоё действие: {t.action}. "
             f"Твоё наблюдение: {observation}.\n"
             f"Выбери решение для позиции {view.round_number} по заданному протоколу, "
-            f"включая условие остановки. {self_check}{reply}")
+            f"включая условие остановки. {work}{reply}")

@@ -57,6 +57,7 @@ class RunConfig:
     allow_bob_accumulator_correction: bool = False
     track_alice_second_pass: bool = False
     track_alice_accumulator: bool = False
+    universal_prompt: bool = False
 
     def __post_init__(self):
         protocol, task, channel = resolve_selection(self.protocol, self.task, self.channel)
@@ -103,11 +104,13 @@ class RunConfig:
             raise ValueError("fsync должно быть логическим значением True или False.")
         if not isinstance(self.self_check, bool) or not isinstance(self.explain_deviations, bool):
             raise ValueError("self_check и explain_deviations должны быть логическими значениями.")
+        if not isinstance(self.universal_prompt, bool):
+            raise ValueError("universal_prompt должно быть логическим значением.")
         if self.explain_deviations and self.experiment != "episode":
             raise ValueError("explain_deviations поддерживается в режиме episode.")
         if not isinstance(self.record_calculations, bool):
             raise ValueError("record_calculations должно быть логическим значением.")
-        if self.record_calculations and self.implementation.name != "ip_zero":
+        if self.record_calculations and not self.universal_prompt and self.implementation.name != "ip_zero":
             raise ValueError("record_calculations поддерживается для ip_zero.")
         if not isinstance(self.track_bob_accumulator, bool):
             raise ValueError("track_bob_accumulator должно быть логическим значением.")
@@ -133,6 +136,10 @@ class RunConfig:
     @property
     def max_rounds(self) -> int:
         return self.round_limit if self.round_limit is not None else self.implementation.rounds(self.n)
+
+    @property
+    def logs_calculations(self) -> bool:
+        return self.universal_prompt or self.record_calculations
 
     def record(self) -> dict:
         result = asdict(self)

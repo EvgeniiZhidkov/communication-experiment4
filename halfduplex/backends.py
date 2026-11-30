@@ -153,16 +153,18 @@ class CodexPlayer:
         self.accumulator_schema = self.root / "accumulator.schema.json"
         self.positions_schema = self.root / "positions.schema.json"
         self.reply_schemas = {}
-        if config.record_calculations:
+        if config.universal_prompt:
+            self.reply_schemas[self.calculation_schema] = CALCULATION_REPLY_SCHEMA
+        elif config.record_calculations:
             self.reply_schemas[self.calculation_schema] = (
                 ACCUMULATOR_REPLY_SCHEMA if config.track_bob_accumulator and role == BOB else CALCULATION_REPLY_SCHEMA
             )
-        if config.track_alice_accumulator and role == ALICE:
-            self.reply_schemas[self.accumulator_schema] = ACCUMULATOR_REPLY_SCHEMA
-        if config.track_alice_second_pass and role == ALICE:
-            self.reply_schemas[self.positions_schema] = (
-                ACCUMULATOR_POSITIONS_REPLY_SCHEMA if config.track_alice_accumulator else POSITIONS_REPLY_SCHEMA
-            )
+            if config.track_alice_accumulator and role == ALICE:
+                self.reply_schemas[self.accumulator_schema] = ACCUMULATOR_REPLY_SCHEMA
+            if config.track_alice_second_pass and role == ALICE:
+                self.reply_schemas[self.positions_schema] = (
+                    ACCUMULATOR_POSITIONS_REPLY_SCHEMA if config.track_alice_accumulator else POSITIONS_REPLY_SCHEMA
+                )
         for path, schema in self.reply_schemas.items():
             path.write_text(json.dumps(schema), encoding="utf-8")
         # Carry authentication only; never inherit plugins, skills, sessions or user config.
@@ -211,7 +213,7 @@ class CodexPlayer:
             valid_positions = isinstance(remaining, list) and all(type(index) is int for index in remaining)
             valid_bits = all(type(state[field]) is int and state[field] in (0, 1)
                              for field in ACCUMULATOR_FIELDS if field in state)
-            if (isinstance(calculation, str) and calculation.strip()
+            if (isinstance(calculation, str) and (self.config.universal_prompt or calculation.strip())
                     and isinstance(action, str) and action in ACTIONS | ANSWERS
                     and valid_positions and valid_bits):
                 if self.log.calculations is not None:

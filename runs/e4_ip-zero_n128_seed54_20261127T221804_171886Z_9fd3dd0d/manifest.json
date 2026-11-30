@@ -1,0 +1,172 @@
+{
+  "created_utc": "2026-11-27T22:18:04.188537+00:00",
+  "python": "3.12.14 (main, Sep  1 2026, 14:16:52) [Clang 22.1.3 ]",
+  "platform": "Linux-6.18.40.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "git_commit": "af474cc949305ae41026b788f2720e880d80a452",
+  "source_sha256": {
+    "__init__.py": "34b450f7f2bf78d75b220a262a9a382767123c3b88eae6262d6a404e3395362b",
+    "__main__.py": "4afa8998afb391ca511a01d99624c43039f9601660daa254090f961740288b38",
+    "analysis.py": "c4a706a996f889d961f1724054878ec618a1767e738b7224a4b12f3824cf2da4",
+    "backends.py": "e462d5762814d39087bcc56725af8c00933a79cd4fc3e50e225860708ae55a89",
+    "config.py": "872caa7668183d3fc147446acce83f657b7ddb2605352316e565f3c8401efe6a",
+    "core.py": "84fb30c7a3c3b50bb345f66b64207e467fa023ae9ecc51ad22ce3b6a3874fbfb",
+    "experiment.py": "fa6d06cbc0cdaa6bf112b2f6668e3afdf4e6875a640617c952c9081dd2f7324a",
+    "legacy.py": "4abb1a367abe7d23c80336c0c1bd9385178a0362d01d6914c3211a64e84e29d3",
+    "logging.py": "6fa496dc20064c12a11444d75f903521313f6a2b720ed320f11826634f49c239",
+    "plotting.py": "673d46bdb13b2b0e8a732a5b84c0d19ba34570fac9603a3038f45d12285a3dbb",
+    "prompts.py": "639aa9c84a1a12d412091e6cde3cc635098773f7a4953721e671952db8b51a8d",
+    "protocols.py": "bc1fd7867aedabb6c02fe3ad380ee1d2422008e47da01fbab5bed8a9edb24e90",
+    "python_tool.py": "aec0ceba9659141ce602f71f8d07b0f6cb5e8a2df0db5f30d0f14cc96c522a31",
+    "visualization.py": "018992a69c08072c6204e654a469e7eb8e6d9f283415d452161e178285311eb0"
+  },
+  "schema_version": 2,
+  "mode": "episode",
+  "protocol": "specialized",
+  "implementation": "ip_zero",
+  "n": 128,
+  "function": "ip",
+  "channel": "zero",
+  "explanation": "prose",
+  "config": {
+    "protocol": "specialized",
+    "n": 128,
+    "experiment": "episode",
+    "alice": {
+      "backend": "codex",
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": null,
+      "timeout_seconds": 120,
+      "allow_python": true
+    },
+    "bob": {
+      "backend": "codex",
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": null,
+      "timeout_seconds": 120,
+      "allow_python": true
+    },
+    "task": "ip",
+    "channel": "zero",
+    "explanation": "prose",
+    "input_format": "bits",
+    "sampling": "uniform",
+    "case_limit": 8,
+    "case": null,
+    "seed": 54,
+    "repeats": 1,
+    "round_limit": null,
+    "output_dir": "runs",
+    "codex_executable": "codex",
+    "fsync": true,
+    "jobs": 8,
+    "self_check": true,
+    "explain_deviations": true,
+    "record_calculations": true,
+    "track_bob_accumulator": true,
+    "allow_bob_accumulator_correction": true,
+    "track_alice_second_pass": true,
+    "track_alice_accumulator": true
+  },
+  "pairs": [
+    [
+      "11100011110011000101110100101101011110111010011101011100100011110100110001000100110111010000010010001110010110101001110011000000",
+      "01110000010111100011100000110001001000110011000111000010011001011111101010111111011101000011000011101001111001001000000101111010"
+    ],
+    [
+      "10111011001101100001001001110101100100111100111110100110000000010101010001111111100100011001111001110010010011011101100111011001",
+      "00111000000100000111110001010111011000010110000100111001000010110111110011001111000000001010000011110101011111111011110110001100"
+    ],
+    [
+      "00110011001101011100001010011011101110010100011011110101110110000011010101110011110111011010010111100000111010010001101010010101",
+      "11111010011100001100010111001000111010010111001010010111000010111110000001010101101110011111110001100001110100010001110011111101"
+    ],
+    [
+      "00010111010010100010101001000111100110010000001000011110000110010111001111101101101001000101100010001100100001001010001100010110",
+      "11001100101101011111110111010001111111010110000010001100111011110111111011100011110111111100110100001110010101100111101001001101"
+    ],
+    [
+      "10001011010000001001101100001101010001011110110100101000111011010110101000110001010011001001101111101110010000110000111001011011",
+      "01001011000100111100101100101100100001000000100001110110100000010101011100010001010010100011101010001010110010000010011011110110"
+    ],
+    [
+      "11111011111101011111100001101110010001110010110111111111111101001111001000101010001111110010100001000010110110101111101011011101",
+      "10100101010000101111011010110110111111111110101000111011001000100001100011000101000100100011001000100100011101010100011011001001"
+    ],
+    [
+      "01011100101101110001100011011000000000110011110000011011100111001010110101011101010110100101110101100000010000000110000010000111",
+      "00001001011111010100101111101010111001011100101010010101000011111001011000101111011011011011111001110000000100010010010001111100"
+    ],
+    [
+      "11101000001001010110101100101011111001000111011001001100110001010010101110001010110001001000010000000101010001000010101011110001",
+      "10111010010110110010010000001100001110101011000111010000010100100000000000011011010000001100000001000100000010111100010011101000"
+    ]
+  ],
+  "protocol_source": "https://eccc.weizmann.ac.il/report/2026/112/download/",
+  "protocol_bound": "4 + k + floor(3*k/4); k = ceil(n/2)",
+  "max_rounds": 116,
+  "tool_policy": {
+    "Alice": {
+      "allowed_tools": [
+        "local_python.python"
+      ],
+      "web_search": "disabled",
+      "command_network_access": false,
+      "shell": false,
+      "apps": false,
+      "plugins": false,
+      "python_isolation": "bubblewrap --unshare-all; fresh filesystem; no host /home",
+      "disabled_features": [
+        "shell_tool",
+        "apps",
+        "plugins",
+        "browser_use",
+        "browser_use_external",
+        "browser_use_full_cdp_access",
+        "computer_use",
+        "image_generation",
+        "view_image",
+        "multi_agent",
+        "skill_search",
+        "hooks",
+        "memories",
+        "goals",
+        "tool_suggest"
+      ]
+    },
+    "Bob": {
+      "allowed_tools": [
+        "local_python.python"
+      ],
+      "web_search": "disabled",
+      "command_network_access": false,
+      "shell": false,
+      "apps": false,
+      "plugins": false,
+      "python_isolation": "bubblewrap --unshare-all; fresh filesystem; no host /home",
+      "disabled_features": [
+        "shell_tool",
+        "apps",
+        "plugins",
+        "browser_use",
+        "browser_use_external",
+        "browser_use_full_cdp_access",
+        "computer_use",
+        "image_generation",
+        "view_image",
+        "multi_agent",
+        "skill_search",
+        "hooks",
+        "memories",
+        "goals",
+        "tool_suggest"
+      ]
+    }
+  },
+  "codex_version": "codex-cli 0.167.0",
+  "python_preflight": {
+    "python_ok": true,
+    "network_errno": 101,
+    "host_home_visible": false,
+    "cwd": "/work"
+  }
+}
