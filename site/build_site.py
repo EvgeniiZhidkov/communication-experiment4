@@ -93,8 +93,8 @@ def collect_runs(root):
     return sorted(runs, key=lambda run: (run.started, run.slug), reverse=True)
 
 
-def write_viewer(journal, target, back):
-    export_protocols(journal, output_dir=target, formats=("svg",), results_url=back)
+def write_viewer(journal, target, back, report):
+    export_protocols(journal, output_dir=target, formats=("svg",), results_url=back, report_path=report)
 
 
 def publish_run(output, run):
@@ -273,7 +273,11 @@ def build(output):
         if run.has_viewer:
             target = output / "runs" / run.folder / "rounds"
             back = Path(os.path.relpath(output / "index.html", target)).as_posix() + f"#{quote(run.slug)}"
-            viewers.append((run.journal, target, back))
+            settings = run.header.get("config", run.header)
+            players = settings.get("alice"), settings.get("bob")
+            api_run = any(isinstance(player, dict) and player.get("backend") == "api" for player in players)
+            report = run.journal.with_name("report.jsonl") if api_run and "report.jsonl" in available else None
+            viewers.append((run.journal, target, back, report))
             if alias := OLD_LINKS.get(run.slug):
                 old_redirect(output, alias, url)
 

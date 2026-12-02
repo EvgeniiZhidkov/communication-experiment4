@@ -127,8 +127,8 @@ def _trace(config: RunConfig, record: dict, *, reference: bool = False) -> dict:
             "local_errors": [] if reference else record.get("local_errors", [])}
 
 
-def load_protocol_log(log_path: str | Path) -> dict:
-    """Validate and re-score a journal/report, including historical JSONL logs."""
+def load_protocol_log(log_path: str | Path, *, report_path: str | Path | None = None) -> dict:
+    """Read an archived analysis report or re-score the journal."""
     log_path = Path(log_path)
     with log_path.open(encoding="utf-8", errors="surrogateescape") as source:
         first = source.readline()
@@ -139,10 +139,17 @@ def load_protocol_log(log_path: str | Path) -> dict:
             raise ValueError("Первая строка должна содержать настройки прогона.")
         if header.get("mode") == "step":
             raise ValueError("Режим step содержит отдельные локальные решения. Для диаграммы обмена нужен episode.")
-        source.seek(0)
-        with StringIO() as report:
-            summary = analyze_run(source, report)
-            records = [json.loads(line) for line in report.getvalue().splitlines()]
+        if report_path is None:
+            source.seek(0)
+            with StringIO() as report:
+                summary = analyze_run(source, report)
+                records = [json.loads(line) for line in report.getvalue().splitlines()]
+        else:
+            with Path(report_path).open(encoding="utf-8") as report:
+                records = [json.loads(line) for line in report]
+            if not records or records[-1].get("type") != "summary":
+                raise ValueError("В отчёте нет итоговой сводки.")
+            summary = {k: v for k, v in records[-1].items() if k != "type"}
     selection = header.get("config", header)
     name = selection.get("protocol", "send_x_then_result_v1")
     config = RunConfig(protocol="baseline" if name == "send_x_then_result_v1" else name,
@@ -297,12 +304,14 @@ def draw_protocol(data: dict, episode: dict, *, reference: bool = False, page: i
 def export_protocols(log_path: str | Path, *, output_dir: str | Path | None = None,
                      formats: tuple[str, ...] = ("svg", "pdf", "png"), episode: int | None = None,
                      rounds_per_page: int = 20, dpi: int = 300,
-                     results_url: str | None = None) -> ProtocolExport:
+                     results_url: str | None = None,
+                     report_path: str | Path | None = None) -> ProtocolExport:
     """Write a self-contained viewer plus actual/reference figures for each episode.
 
     episode is a one-based ordinal in the journal, not case_index. Long traces are
     paginated; all recorded rounds and the final local decisions remain visible.
     results_url optionally adds navigation back to the hosted results.
+    report_path optionally uses scoring saved with the original experiment.
     """
     formats = tuple(dict.fromkeys(formats))
     if not formats or set(formats) - {"svg", "pdf", "png"}:
@@ -311,7 +320,7 @@ def export_protocols(log_path: str | Path, *, output_dir: str | Path | None = No
         raise ValueError("rounds_per_page должно быть положительным целым числом.")
     if not isinstance(dpi, int) or isinstance(dpi, bool) or not 72 <= dpi <= 1200:
         raise ValueError("dpi должно быть целым числом от 72 до 1200.")
-    data = load_protocol_log(log_path)
+    data = load_protocol_log(log_path, report_path=report_path)
     if episode is not None:
         if not isinstance(episode, int) or isinstance(episode, bool) or not 1 <= episode <= len(data["episodes"]):
             raise ValueError(f"episode должно быть от 1 до {len(data['episodes'])}.")
