@@ -1,0 +1,146 @@
+{
+  "created_utc": "2026-12-02T17:56:56.963891+00:00",
+  "python": "3.12.14 (main, Sep  1 2026, 14:16:52) [Clang 22.1.3 ]",
+  "platform": "Linux-6.18.40.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "git_commit": "36256659d1810c31f15771d5ecab5a455b8f7a40",
+  "source_sha256": {
+    "__init__.py": "34b450f7f2bf78d75b220a262a9a382767123c3b88eae6262d6a404e3395362b",
+    "__main__.py": "b0f4ce58a821953d216290ebd589dcf81fece444170f7b9c8be1034091a2ccff",
+    "analysis.py": "b3d4841221188a3784097a5b054b52412a9c706bd247a6bd65e6647bcca00276",
+    "api_backend.py": "89721b1036e546e3d6e55659f35f89bc2fb41b9bee26ece8195f51a1b0718d8f",
+    "backends.py": "96183aab338f1d4d82bb752f966c4db9c8d26569392c2bb80178679403561d44",
+    "config.py": "0b34879d179bc5eb95763b09efeec68f3afa90aa8e64a35de0690581670c5d14",
+    "core.py": "ea6bf373d8a8e71a6bcfb37bca66273d3473d30dad4b2ee61031fe5a45612955",
+    "experiment.py": "4753ba63f3d86b384eba91db4d7e5514fda554052f5f99d8a05aab7251bac0f9",
+    "legacy.py": "4abb1a367abe7d23c80336c0c1bd9385178a0362d01d6914c3211a64e84e29d3",
+    "logging.py": "6fa496dc20064c12a11444d75f903521313f6a2b720ed320f11826634f49c239",
+    "plotting.py": "673d46bdb13b2b0e8a732a5b84c0d19ba34570fac9603a3038f45d12285a3dbb",
+    "prompts.py": "fd08c9beea3829c2c297b8fe7f491f1b3d2f070feb9e16fd95945323e4e3ee85",
+    "protocols.py": "bc1fd7867aedabb6c02fe3ad380ee1d2422008e47da01fbab5bed8a9edb24e90",
+    "python_tool.py": "aec0ceba9659141ce602f71f8d07b0f6cb5e8a2df0db5f30d0f14cc96c522a31",
+    "visualization.py": "018992a69c08072c6204e654a469e7eb8e6d9f283415d452161e178285311eb0"
+  },
+  "schema_version": 2,
+  "mode": "episode",
+  "protocol": "specialized",
+  "implementation": "ip_zero",
+  "n": 128,
+  "function": "ip",
+  "channel": "zero",
+  "explanation": "prose",
+  "config": {
+    "protocol": "specialized",
+    "n": 128,
+    "experiment": "episode",
+    "alice": {
+      "backend": "api",
+      "model": "deepseek-flash",
+      "reasoning_effort": null,
+      "timeout_seconds": null,
+      "allow_python": true,
+      "api_base_url": "https://api.deepseek.com",
+      "api_key_env": "E4_DEEPSEEK_API_KEY",
+      "api_provider": null
+    },
+    "bob": {
+      "backend": "api",
+      "model": "deepseek-flash",
+      "reasoning_effort": null,
+      "timeout_seconds": null,
+      "allow_python": true,
+      "api_base_url": "https://api.deepseek.com",
+      "api_key_env": "E4_DEEPSEEK_API_KEY",
+      "api_provider": null
+    },
+    "task": "ip",
+    "channel": "zero",
+    "explanation": "prose",
+    "input_format": "bits",
+    "sampling": "uniform",
+    "case_limit": 32,
+    "case": null,
+    "seed": 56,
+    "repeats": 1,
+    "round_limit": null,
+    "output_dir": "runs",
+    "codex_executable": "codex",
+    "fsync": true,
+    "jobs": 6,
+    "self_check": false,
+    "explain_deviations": true,
+    "record_calculations": false,
+    "track_bob_accumulator": false,
+    "allow_bob_accumulator_correction": false,
+    "track_alice_second_pass": false,
+    "track_alice_accumulator": false,
+    "universal_prompt": true,
+    "api_max_in_flight": 12,
+    "case_indices": [
+      1,
+      5,
+      10,
+      14,
+      15,
+      22
+    ]
+  },
+  "pairs": [
+    [
+      "01001101000101111001010100011110100001011111010110100100110100011010011100110001101110110011011001111001010000101000111110011000",
+      "00000010111100010110110100111101100011110100110000101001111001111101100100101011000001110000001111110111010001100111101011001001"
+    ],
+    [
+      "01100010101010111010100000001100001001111101011101111100101101111110110110001011011110010101111100000111110001001011100110111100",
+      "10101110000011100111111110001100011000100111100010000100100101010010001100000110110100000110010010001110100101101001100110111111"
+    ],
+    [
+      "10101100101011010111010111011110100100010110001101001110100101001101111110001110101101010010010000000000001100101101100000010111",
+      "01011110011111011001011001001001100101010101011100110001110110000000100011101010101010101101101110101100101101000110010100000000"
+    ],
+    [
+      "00100100001000011000011010011011010011010111011100100100110100100011000011101000111010101011101000000010011101111010110100110001",
+      "00100100100010011010000110000110011101111011000010111010110101101011001010010011010000010000010111001010011111111111111111001110"
+    ],
+    [
+      "10011010110011010101100111010101000001111010001110000000100010110010000101010010000111110010111011101001011001001100010110000001",
+      "00000010011111011000101100011010011101100000101010101001011000010100000001100111111001010011110110010101001100001001001001011001"
+    ],
+    [
+      "10000010011110111111010001000101000110110101100111010110011101010100001011101010010000100011011101111100011110001001100110010011",
+      "10110000001001101100010110001111101011100111100010010000110000010000100111100100110001110010011100001010100011110000110001110100"
+    ]
+  ],
+  "protocol_source": "https://eccc.weizmann.ac.il/report/2026/112/download/",
+  "protocol_bound": "4 + k + floor(3*k/4); k = ceil(n/2)",
+  "max_rounds": 116,
+  "tool_policy": {
+    "Alice": {
+      "allowed_tools": [
+        "local_python.python"
+      ],
+      "web_search": "disabled",
+      "command_network_access": false,
+      "shell": false,
+      "apps": false,
+      "plugins": false,
+      "python_isolation": "bubblewrap --unshare-all; fresh filesystem; no host /home"
+    },
+    "Bob": {
+      "allowed_tools": [
+        "local_python.python"
+      ],
+      "web_search": "disabled",
+      "command_network_access": false,
+      "shell": false,
+      "apps": false,
+      "plugins": false,
+      "python_isolation": "bubblewrap --unshare-all; fresh filesystem; no host /home"
+    }
+  },
+  "python_preflight": {
+    "python_ok": true,
+    "network_errno": 101,
+    "host_home_visible": false,
+    "cwd": "/work"
+  }
+}

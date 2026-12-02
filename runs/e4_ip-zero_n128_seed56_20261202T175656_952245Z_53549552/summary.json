@@ -1,0 +1,45 @@
+{
+  "joint_accuracy": {
+    "count": 4,
+    "total": 6,
+    "rate": 0.6666666666666666
+  },
+  "exact_execution": {
+    "count": 4,
+    "total": 6,
+    "rate": 0.6666666666666666
+  },
+  "wrong_output_given_matching_actions": {
+    "count": 0,
+    "total": 4,
+    "rate": 0.0
+  },
+  "output_failure_given_matching_actions": {
+    "count": 0,
+    "total": 4,
+    "rate": 0.0
+  },
+  "mean_rounds": 101.33333333333333,
+  "max_observed_rounds": 105,
+  "reference_max_rounds": 116,
+  "round_delta_counts": {
+    "-1": 2,
+    "0": 4
+  },
+  "first_errors": {
+    "wrong_action": 2
+  },
+  "by_class": {
+    "0": {
+      "count": 2,
+      "total": 2,
+      "rate": 1.0
+    },
+    "1": {
+      "count": 2,
+      "total": 4,
+      "rate": 0.5
+    }
+  },
+  "run_complete": true
+}
