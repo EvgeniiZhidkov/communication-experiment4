@@ -2,7 +2,7 @@
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from hashlib import sha256
 from html import escape
 import json
@@ -39,10 +39,6 @@ class Run:
     @property
     def slug(self):
         return "--".join(self.folder.parts)
-
-    @property
-    def title(self):
-        return f"{self.header['function'].upper()} · n={self.header['n']}"
 
     @property
     def has_viewer(self):
@@ -117,94 +113,101 @@ def publish_run(output, run):
     return quote(relative.as_posix(), safe="/") + "/", available
 
 
-def describe_run(run):
-    settings = run.header.get("config", run.header)
-    details = [("Канал", run.header["channel"])]
-    if "seed" in settings:
-        details.append(("Seed", str(settings["seed"])))
-    players = settings.get("alice"), settings.get("bob")
-    models = [player.get("model") or player.get("backend") for player in players if isinstance(player, dict)]
-    if models:
-        details.append(("Модель", models[0] if len(set(models)) == 1 else " / ".join(models)))
-    if run.header.get("protocol") == "baseline":
-        details.append(("Протокол", "baseline"))
-    if run.header.get("mode") == "step":
-        details.append(("Режим", "Отдельные ходы"))
-    return details
-
-
 def ratio(metric):
     return f"{metric['count']}/{metric['total']}" if metric["total"] else "—"
 
 
-def render_metrics(summary):
-    if "joint_accuracy" in summary:
-        rounds = summary.get("mean_rounds")
-        mean = f"{rounds:.2f}".rstrip("0").rstrip(".").replace(".", ",") if rounds is not None else "—"
-        rates = (("Оба ответа верны", summary["joint_accuracy"], "Правильный итоговый бит у Алисы и Боба."),
-                 ("Точное исполнение", summary["exact_execution"], "Все ходы и ответы совпали с эталоном."))
-    else:
-        rates = tuple((label, summary[key], "") for label, key in (
-            ("Правильные ходы", "next_action_accuracy"), ("Правильные ответы", "output_accuracy"),
-            ("Все решения", "decision_accuracy")))
-    metrics = []
-    for label, rate, definition in rates:
-        meter = (f'<meter aria-label="{label}" min="0" max="{rate["total"]}" value="{rate["count"]}"></meter>'
-                 if rate["total"] else "")
-        note = f'<span class="metric-note">{definition}</span>' if definition else ""
-        metrics.append(f'<div><dt>{label}</dt><dd><strong>{ratio(rate)}</strong>{meter}{note}</dd></div>')
-    if "joint_accuracy" in summary:
-        metrics.append(f'<div><dt>Раундов в среднем</dt><dd><strong>{mean}</strong></dd></div>')
-    return "".join(metrics)
+def render_rate(metric):
+    if not metric or not metric["total"]:
+        return '<td class="numeric missing" data-value="">—</td>'
+    value = metric["count"] / metric["total"]
+    return f'<td class="numeric" data-value="{value}">{ratio(metric)}</td>'
 
 
-def render_run_entry(run, details):
-    label = " · ".join(f"seed {value}" if key == "Seed" else value for key, value in details)
-    return f'''<li><a class="run-entry" href="#{quote(run.slug)}" data-run="{escape(run.slug)}">
-      <strong>{escape(run.title)}</strong>
-      <time datetime="{run.started.isoformat()}">{run.started.strftime("%d.%m.%y %H:%M")}</time>
-      <span>{escape(label)}</span>
-    </a></li>'''
+def run_statuses(run):
+    statuses = []
+    summary = run.summary
+    if not summary.get("run_complete", True):
+        statuses.append(("Прерван", "Прерван"))
+    if count := summary.get("timed_out_episodes"):
+        statuses.append(("Таймауты", f"Таймауты · {count}"))
+    if count := summary.get("api_failed_episodes"):
+        statuses.append(("Ошибки API", f"Ошибки API · {count}"))
+    if "joint_accuracy" in summary and not run.has_viewer:
+        statuses.append(("Нет игр", "Нет игр"))
+    return statuses or [("Завершён", "Завершён")]
 
 
-def render_run(run, url, available, details, *, active):
-    alias = OLD_LINKS.get(run.slug)
-    alias_attribute = f' data-alias="{alias}"' if alias else ""
-    visibility = "" if active else " hidden"
-    status = []
-    if not run.summary.get("run_complete", True):
-        status.append("Прерван")
-    if count := run.summary.get("timed_out_episodes"):
-        status.append(f"Таймауты — {count}")
-    if "joint_accuracy" in run.summary and not run.has_viewer:
-        status.append("Нет сохранённых игр")
-    elif run.header.get("mode") == "step":
-        status.append("Режим отдельных ходов. Данные доступны в журнале.")
-    status_line = f'<p class="run-status">{" · ".join(status)}</p>' if status else ""
-    analyze = f'<a class="button" href="{url}rounds/index.html">Разобрать раунды</a>' if run.has_viewer else ""
+def render_files(run, url, available, settings):
     downloads = [("journal.jsonl", "Журнал JSONL"), ("summary.json", "Сводка JSON")]
     if "calculations.jsonl" in available:
         downloads.append(("calculations.jsonl", "Расчёты"))
     if "deviation_explanations.jsonl" in available:
         downloads.append(("deviation_explanations.jsonl", "Разбор ошибок"))
+    if run.plot:
+        downloads.append(("plots.png", "График PNG"))
     links = "".join(f'<a href="{url}{name}" download>{label}</a>' for name, label in downloads)
-    facts = details + [("Время UTC", run.started.strftime("%d.%m.%Y %H:%M"))]
-    settings = run.header.get("config", run.header)
+    facts = []
     if selected := settings.get("case_indices"):
         facts.append(("Пары из выборки", ", ".join(map(str, selected))))
+    if run.header.get("mode") == "step":
+        for key, label in (("next_action_accuracy", "Правильные ходы"),
+                           ("output_accuracy", "Правильные ответы"), ("decision_accuracy", "Все решения")):
+            facts.append((label, ratio(run.summary[key])))
     metadata = "".join(f'<div><dt>{key}</dt><dd>{escape(value)}</dd></div>' for key, value in facts)
-    graph = f'''<figure class="run-plot">
-      <a href="{url}plots.png"><img src="{url}plots.png" alt="Графики точности и ошибок для {escape(run.title)}" loading="lazy"></a>
-      <figcaption>Графики точности и ошибок</figcaption>
-    </figure>''' if run.plot else ""
-    return f'''<article class="run" id="{escape(run.slug)}" aria-labelledby="{escape(run.slug)}-title"{alias_attribute}{visibility}>
-        <header><h2 id="{escape(run.slug)}-title" tabindex="-1">{escape(run.title)}</h2>
-        <dl class="run-meta">{metadata}</dl>{status_line}</header>
-        <dl class="metrics">{render_metrics(run.summary)}</dl>
-        <div class="run-links">{analyze}<details class="run-files"><summary>Скачать данные</summary>
-          <div class="file-links">{links}</div></details></div>
-        {graph}
-    </article>'''
+    facts_list = f'<dl class="file-facts">{metadata}</dl>' if metadata else ""
+    return f'<details class="run-files"><summary>Открыть</summary><div class="file-links">{links}</div>{facts_list}</details>'
+
+
+def render_run_row(run, url, available):
+    settings = run.header.get("config", run.header)
+    scenario = run.header["function"].upper()
+    length = run.header["n"]
+    channel = run.header["channel"]
+    seed = settings.get("seed")
+    models = {}
+    for role, name in (("alice", "Алиса"), ("bob", "Боб")):
+        if isinstance(player := settings.get(role), dict):
+            if model := player.get("model") or player.get("backend"):
+                models[name] = model
+    model_names = list(dict.fromkeys(models.values()))
+    if len(model_names) > 1:
+        model_cell = "".join(f'<span><small>{role}</small> {escape(model)}</span>' for role, model in models.items())
+    else:
+        model_cell = escape(model_names[0]) if model_names else "—"
+    model_data = escape(json.dumps(model_names, ensure_ascii=False))
+
+    protocol = run.header.get("protocol")
+    notes = []
+    if protocol and protocol != "specialized":
+        notes.append(f'<span class="run-note">{escape(protocol)}</span>')
+    if run.header.get("mode") == "step":
+        notes.append('<span class="run-note">Отдельные ходы</span>')
+    if run.has_viewer:
+        notes.append(f'<a class="rounds-link" href="{url}rounds/index.html">Разбор раундов</a>')
+
+    started = run.started.astimezone(timezone.utc)
+    alias = OLD_LINKS.get(run.slug)
+    alias_attribute = f' data-alias="{alias}"' if alias else ""
+    statuses = run_statuses(run)
+    status_text = "".join(f'<span data-status="{label}">{value}</span>' for label, value in statuses)
+    status_class = "run-status" if statuses[0][0] == "Завершён" else "run-status run-issue"
+    mean = run.summary.get("mean_rounds")
+    rounds = f"{mean:.2f}".rstrip("0").rstrip(".").replace(".", ",") if mean is not None else "—"
+    files = render_files(run, url, available, settings)
+    return f'''<tr id="{escape(run.slug)}" data-models="{model_data}" data-date="{started.date()}"{alias_attribute}>
+      <th scope="row" data-value="{scenario}" tabindex="-1"><span class="scenario">{scenario}</span>{"".join(notes)}</th>
+      <td class="numeric" data-value="{length}">{length}</td>
+      <td class="channel" data-value="{escape(channel)}">{escape(channel)}</td>
+      <td class="models" data-value="{escape(" / ".join(model_names))}">{model_cell}</td>
+      <td class="numeric" data-value="{seed if seed is not None else ""}">{seed if seed is not None else "—"}</td>
+      <td class="run-time" data-value="{started.timestamp()}"><time datetime="{started.isoformat()}">{started:%d.%m.%Y} <span>{started:%H:%M}</span></time></td>
+      {render_rate(run.summary.get("joint_accuracy"))}
+      {render_rate(run.summary.get("exact_execution"))}
+      <td class="numeric" data-value="{mean if mean is not None else ""}">{rounds}</td>
+      <td class="{status_class}" data-value="{statuses[0][0]}">{status_text}</td>
+      <td>{files}</td>
+    </tr>'''
 
 
 def old_redirect(output, slug, url):
@@ -233,15 +236,10 @@ def write_project(output):
 
 def build(output):
     output.mkdir(parents=True, exist_ok=True)
-    cards, entries, options, viewers = [], [], [], []
+    rows, viewers = [], []
     for run in collect_runs(RUNS):
         url, available = publish_run(output, run)
-        details = describe_run(run)
-        cards.append(render_run(run, url, available, details, active=not cards))
-        entries.append(render_run_entry(run, details))
-        label = " · ".join((run.title, run.started.strftime("%d.%m.%Y %H:%M UTC"),
-                            *(f"seed {value}" if key == "Seed" else value for key, value in details)))
-        options.append(f'<option value="{escape(run.slug)}">{escape(label)}</option>')
+        rows.append(render_run_row(run, url, available))
         if run.has_viewer:
             target = output / "runs" / run.folder / "rounds"
             back = Path(os.path.relpath(output / "index.html", target)).as_posix() + f"#{quote(run.slug)}"
@@ -250,9 +248,8 @@ def build(output):
                 old_redirect(output, alias, url)
 
     template = (SITE / "index.html").read_text(encoding="utf-8")
-    html = template.replace("<!-- RUN_OPTIONS -->", "\n".join(options) or "<option>Нет прогонов</option>")
-    html = html.replace("<!-- RUN_LIST -->", "\n".join(entries))
-    html = html.replace("<!-- RUN_CARDS -->", "\n".join(cards) or "<p>В архиве пока нет результатов.</p>")
+    html = template.replace("<!-- RUN_ROWS -->", "\n".join(rows) or
+                            '<tr><td colspan="11">В архиве пока нет прогонов.</td></tr>')
     (output / "index.html").write_text(html, encoding="utf-8")
     for name in ("style.css", "app.js"):
         shutil.copyfile(SITE / name, output / name)
@@ -264,7 +261,7 @@ def build(output):
             futures = [pool.submit(write_viewer, *viewer) for viewer in viewers]
             for result in futures:
                 result.result()
-    print(f"Готово: {len(cards)} прогонов в {output}")
+    print(f"Готово: {len(rows)} прогонов в {output}")
 
 
 def main():

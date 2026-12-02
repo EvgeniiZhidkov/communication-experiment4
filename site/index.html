@@ -29,31 +29,55 @@
   <main id="top" class="wrap">
     <section id="results" aria-labelledby="results-title">
       <h1 id="results-title">Прогоны</h1>
-      <noscript><p><a href="https://github.com/EvgeniiZhidkov/communication-experiment4/tree/main/runs">Все прогоны на GitHub</a></p></noscript>
-      <p class="run-empty" id="run-missing" role="status" hidden>Прогон из ссылки не найден. Выберите нужный прогон в архиве.</p>
-      <p class="visually-hidden" id="run-announcement" aria-live="polite"></p>
-      <div class="run-workspace">
-        <aside class="run-archive" aria-label="Архив прогонов">
-          <div class="run-select" id="run-select" hidden>
-            <label for="run">Выбрать прогон</label>
-            <select id="run" disabled>
-              <!-- RUN_OPTIONS -->
-            </select>
-          </div>
-          <div class="run-browser" id="run-browser" hidden>
-            <label for="run-search">Найти прогон</label>
-            <input id="run-search" type="search" placeholder="Задача, модель, seed, дата" autocomplete="off">
-            <p class="run-count" id="run-count" aria-live="polite"></p>
-            <ul class="run-list" id="run-list" aria-label="Прогоны">
-              <!-- RUN_LIST -->
-            </ul>
-            <p class="run-empty" id="run-empty" hidden>Попробуйте сократить запрос или проверить название модели.</p>
-          </div>
-        </aside>
-        <div id="run-results">
-          <!-- RUN_CARDS -->
+      <form class="run-filters" id="run-filters" aria-label="Фильтры прогонов" hidden>
+        <div class="filter-fields">
+          <label class="filter-search">Поиск
+            <input name="search" type="search" placeholder="Модель, seed, дата" autocomplete="off">
+          </label>
+          <label>Сценарий <select name="scenario"><option value="">Все сценарии</option></select></label>
+          <label>Модель <select name="model"><option value="">Все модели</option></select></label>
+          <label>Канал <select name="channel"><option value="">Все каналы</option></select></label>
+          <label>Длина n <select name="length"><option value="">Все длины</option></select></label>
         </div>
+        <details class="extra-filters" id="extra-filters">
+          <summary>Период и статус</summary>
+          <div class="extra-fields">
+            <label>Дата с (UTC) <input name="from" type="date"></label>
+            <label>Дата по (UTC) <input name="to" type="date"></label>
+            <label>Статус <select name="status"><option value="">Все статусы</option></select></label>
+          </div>
+        </details>
+        <div class="results-toolbar">
+          <p id="run-count" role="status"></p>
+          <button type="reset" id="reset-filters">Сбросить фильтры</button>
+        </div>
+      </form>
+      <p class="run-notice" id="run-missing" role="status" hidden>Прогон из ссылки не найден.</p>
+      <p class="scroll-hint" id="scroll-hint">Прокрутите таблицу вправо, чтобы увидеть остальные столбцы.</p>
+      <div class="table-scroll" role="region" aria-labelledby="results-title" tabindex="0">
+        <table class="run-table">
+          <caption class="visually-hidden">Архив прогонов E4</caption>
+          <thead>
+            <tr>
+              <th scope="col" data-sort="scenario">Сценарий</th>
+              <th scope="col" data-sort="length" data-number>n</th>
+              <th scope="col" data-sort="channel">Канал</th>
+              <th scope="col" data-sort="model">Модель</th>
+              <th scope="col" data-sort="seed" data-number>Seed</th>
+              <th scope="col" data-sort="time" data-number aria-sort="descending">Время (UTC)</th>
+              <th scope="col" data-sort="answers" data-number>Оба ответа</th>
+              <th scope="col" data-sort="execution" data-number>Точное исполнение</th>
+              <th scope="col" data-sort="rounds" data-number>Средние раунды</th>
+              <th scope="col" data-sort="status">Статус</th>
+              <th scope="col">Файлы</th>
+            </tr>
+          </thead>
+          <tbody id="run-rows">
+            <!-- RUN_ROWS -->
+          </tbody>
+        </table>
       </div>
+      <p class="run-notice" id="run-empty" hidden>По этим фильтрам прогонов нет.</p>
     </section>
 
     <section id="method" aria-labelledby="method-title">
