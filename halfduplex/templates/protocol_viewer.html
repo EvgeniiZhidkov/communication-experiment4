@@ -5,38 +5,132 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>E4 · Протокол обмена</title>
   <style>
-    :root{color-scheme:light;--ink:#172b3a;--muted:#647580;--line:#dce2df;--paper:#f4f3ee;--teal:#147d83;--red:#b63838}
-    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
-    header,.results-nav{background:var(--ink);color:#fff;padding-inline:max(24px,calc((100vw - 1420px)/2))}
-    header{padding-block:18px 24px;border-bottom:4px solid #95c5ba}
-    .results-nav{position:sticky;top:0;z-index:5;border-bottom:1px solid #ffffff35}
-    .results-link{display:inline-flex;align-items:center;min-height:48px;color:#d5f1eb;font-weight:600;text-underline-offset:.2em}
-    h1{font-size:30px;line-height:1.2;font-weight:600;margin:0 0 5px}
-    header p{margin:0;color:#c5d4d9;font-size:14px}main{max-width:1468px;margin:auto;padding:26px 24px 50px}
-    .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}.stat{padding:17px 20px;background:white;border:1px solid var(--line);border-radius:8px}
-    .stat b{display:block;font-size:25px;font-weight:600;line-height:1.2;margin-bottom:5px}.stat span{font-size:12px;color:var(--muted)}
-    .toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:18px;background:white;border:1px solid var(--line);border-radius:8px}
-    label{display:block;font-size:14px;color:var(--muted)}label>select,label>input[type=search]{display:block;margin-top:5px}select,input,button,.download{font:inherit;border:1px solid #c5d0d1;border-radius:5px;background:#fff;color:var(--ink);padding:8px 11px;min-height:41px}
-    select:focus,input:focus,button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #88bfbb;outline-offset:2px}
-    input[type=checkbox]{min-height:auto;accent-color:var(--teal)}input[type=search]{width:180px}input[type=range]{display:block;width:130px;padding:0;accent-color:var(--teal)}#episode{min-width:330px;max-width:100%}
-    button,.download{cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}button:hover,.download:hover{background:#eef5f3;border-color:#96b4ae}
-    button:disabled{opacity:.38;cursor:default}.toggle{padding-bottom:10px;color:var(--ink);white-space:nowrap}.grow{flex:1}
-    .notice{border-left:3px solid #ae6b16;padding:10px 14px;background:#fbf4e6;font-size:13px;margin:15px 0}.case{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:25px 0 14px}
-    h2{font-size:20px;font-weight:600;margin:0}.badge{font-size:12px;padding:4px 9px;border-radius:4px;background:#e1efea;color:#286b54}.badge.bad{background:#f8e6e4;color:var(--red)}
-    .diagrams{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;max-width:1120px;margin-inline:auto}
-    .diagrams.side-by-side{--diagram-min-width:42rem;grid-template-columns:repeat(2,minmax(43.25rem,1fr));max-width:none;overflow-x:auto}
-    .card{border:1px solid var(--line);border-radius:8px;background:#fff;overflow:hidden}.card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 18px;border-bottom:1px solid var(--line);font-size:16px;font-weight:600}
-    .card-head span{font-size:14px;font-weight:400;color:var(--muted)}.svg-wrap{overflow:auto;padding:8px}
-    .svg-wrap svg{display:block;width:calc(100% * var(--diagram-scale,1));height:auto;min-width:calc(var(--diagram-min-width,52rem) * var(--diagram-scale,1))}
-    .explanation{font-size:13px;color:var(--muted);margin:13px 0 23px}
-    .exports{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:18px 0 24px;font-size:13px}.exports .download{min-height:35px;padding:5px 12px}.exports select{min-height:35px;padding:5px 10px}
-    details{background:white;border:1px solid var(--line);border-radius:7px;margin-top:14px}summary{padding:14px 18px;cursor:pointer;font-weight:500;font-size:14px}
-    .table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:10px 13px;border-top:1px solid #e5eae8;vertical-align:top}th{color:var(--muted);font-weight:500;background:#fafbf9}
-    tr.deviation td{background:#fff4e8}td code{font-size:11px;white-space:nowrap}.small{font-size:11px;color:var(--muted)}pre{margin:0;padding:18px;overflow:auto;font-size:12px;max-height:470px;white-space:pre-wrap;overflow-wrap:anywhere}
-    .empty{padding:45px 20px;text-align:center;color:var(--muted)}.hidden,[hidden]{display:none!important}
-    @media(max-width:900px){.summary{grid-template-columns:repeat(2,minmax(0,1fr))}#episode{min-width:240px}h1{font-size:25px}}
-    @media(max-width:520px){main{padding:18px 12px}.toolbar{padding:12px}#episode{min-width:0;width:100%}.episode-control{width:100%}.stat{padding:13px}.card-head{flex-wrap:wrap}}
-    @media print{header{background:white;color:var(--ink);padding:10px;border-bottom:1px solid var(--line)}header p{color:var(--muted)}main{padding:12px}.results-nav,.toolbar,.summary,.exports,details{display:none}.diagrams,.diagrams.side-by-side{display:block;overflow:visible}.card{break-inside:avoid;margin-bottom:15px}.svg-wrap svg{width:100%;min-width:0}.explanation{font-size:10px}.case{margin-top:0}}
+    :root {
+      color-scheme: light;
+      --paper: #f3f7f8;
+      --surface: #fcfefe;
+      --ink: #192e2d;
+      --muted: #4c6160;
+      --line: #cbd7d6;
+      --strong-line: #9dafae;
+      --accent: #145449;
+      --error: #8c3730;
+      --gutter: max(1.5rem, calc((100% - 76rem) / 2));
+      scroll-padding-block-start: 4.5rem;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+    header, .results-nav { padding-inline: var(--gutter); }
+    header { padding-block: 1.5rem 1rem; }
+    .results-nav {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 5;
+      background: var(--paper);
+      border-block-end: 1px solid var(--strong-line);
+    }
+    .results-link { display: inline-flex; align-items: center; min-block-size: 3.5rem; font-weight: 650; }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    a:hover { text-decoration-thickness: 2px; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    ::selection { color: var(--ink); background: #bad8ca; }
+    h1 { margin: 0; font-size: 2rem; line-height: 1.18; letter-spacing: -.03em; font-weight: 650; }
+    header p { margin: .45rem 0 0; color: var(--muted); font-size: .92rem; overflow-wrap: anywhere; }
+    main { padding: 0 var(--gutter) 3rem; }
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-block: 1px solid var(--line);
+      margin-block-end: 1.15rem;
+    }
+    .stat { display: grid; align-content: start; gap: .2rem; padding: .65rem .85rem; }
+    .stat:first-child { padding-inline-start: 0; }
+    .stat + .stat { border-inline-start: 1px solid var(--line); }
+    .stat b { font-size: 1.35rem; line-height: 1.15; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .stat span { color: var(--muted); font-size: .84rem; }
+    .toolbar, .game-navigation, .diagram-settings { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; }
+    .toolbar { padding-block-end: 1rem; border-block-end: 1px solid var(--line); }
+    label { display: block; min-inline-size: 0; color: var(--muted); font-size: .875rem; }
+    label > select, label > input[type=search] { display: block; margin-block-start: .25rem; }
+    select, input, button, .download {
+      font: inherit;
+      border: 1px solid var(--strong-line);
+      border-radius: .24rem;
+      background: var(--surface);
+      color: var(--ink);
+      min-block-size: 2.75rem;
+      max-inline-size: 100%;
+      padding: .4rem .65rem;
+    }
+    input::placeholder { color: var(--muted); }
+    input[type=range], input[type=checkbox] { accent-color: var(--accent); min-block-size: auto; }
+    input[type=range] { display: block; inline-size: 8rem; }
+    input[type=search] { inline-size: 10rem; }
+    .episode-control { flex: 1 1 17rem; }
+    #episode { inline-size: 100%; }
+    button, .download { cursor: pointer; display: inline-flex; align-items: center; }
+    button:hover, .download:hover { background: #e0eeeb; }
+    button:disabled { opacity: .48; cursor: default; }
+    .notice { margin: 1rem 0; padding: .65rem .85rem; background: #f4ecdb; color: #704314; font-size: .875rem; }
+    .case { display: flex; flex-wrap: wrap; gap: .5rem .85rem; align-items: baseline; margin: 1.35rem 0 .75rem; }
+    h2 { margin: 0; font-size: 1.25rem; font-weight: 650; }
+    .badge { color: var(--accent); font-size: .875rem; }
+    .badge.bad { color: var(--error); }
+    .diagram-bar { display: flex; flex-wrap: wrap; align-items: start; gap: .65rem 1.15rem; margin-block-end: .75rem; }
+    .page-control select { display: inline-block; margin: 0 0 0 .35rem; }
+    .diagram-options { border: 0; margin: 0; background: transparent; }
+    .diagram-options summary { padding: .65rem 0; color: var(--accent); }
+    .diagram-settings { gap: .65rem 1rem; padding-block-end: .65rem; }
+    .toggle { align-self: end; padding-block-end: .55rem; }
+    .diagrams { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+    .diagrams.side-by-side {
+      --diagram-min-width: 42rem;
+      grid-template-columns: repeat(2, minmax(43.25rem, 1fr));
+      overflow-x: auto;
+    }
+    .card { min-inline-size: 0; border: 1px solid var(--line); background: white; }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: .3rem .6rem;
+      padding: .7rem .85rem;
+      border-block-end: 1px solid var(--line);
+      font-weight: 650;
+    }
+    .card-head span { font-size: .875rem; font-weight: 400; color: var(--muted); }
+    .svg-wrap { overflow: auto; padding: .45rem; scrollbar-color: var(--strong-line) transparent; }
+    .svg-wrap svg { display: block; width: calc(100% * var(--diagram-scale, 1)); height: auto; min-width: calc(var(--diagram-min-width, 52rem) * var(--diagram-scale, 1)); }
+    .explanation { color: var(--muted); font-size: .875rem; max-inline-size: 72ch; }
+    .exports { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 1rem 0; font-size: .875rem; }
+    details { margin-block-start: .75rem; border-block-start: 1px solid var(--line); }
+    summary { padding-block: .7rem; font-size: .9rem; font-weight: 550; cursor: pointer; }
+    .table-wrap { overflow: auto; }
+    table { border-collapse: collapse; inline-size: 100%; min-inline-size: 44rem; font-size: .875rem; }
+    th, td { padding: .6rem .7rem; border-block-start: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { color: var(--ink); background: #e0eeeb; font-weight: 650; }
+    tr.deviation td { background: #f4ecdb; }
+    .small { color: var(--muted); font-size: .82rem; }
+    pre { margin: 0; padding: .85rem; overflow: auto; max-block-size: 29rem; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface); }
+    .empty { color: var(--muted); padding: 1.2rem 0; }
+    [hidden] { display: none !important; }
+    @media (max-width: 44rem) {
+      :root { --gutter: 1rem; }
+      .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stat:nth-child(3) { border-inline-start: 0; padding-inline-start: 0; }
+      .stat:nth-child(n+3) { border-block-start: 1px solid var(--line); }
+    }
+    @media (max-width: 32rem) {
+      .episode-control { flex-basis: 100%; }
+    }
+    @media print {
+      body { background: white; }
+      .results-nav, .toolbar, .diagram-bar, .summary, .exports, details { display: none; }
+      .diagrams, .diagrams.side-by-side { display: block; overflow: visible; }
+      .card { break-inside: avoid; margin-block-end: .85rem; }
+      .svg-wrap svg { width: 100%; min-width: 0; }
+      .case { margin-block-start: 0; }
+    }
   </style>
 </head>
 <body>
@@ -57,15 +151,25 @@ __RESULTS_LINK__
     <label>Показать<select id="filter"><option value="all">Все игры</option><option value="deviation">С отклонениями</option><option value="incorrect">С неверным ответом / остановкой</option></select></label>
     <label>Поиск по входам<input id="search" type="search" placeholder="Например, 1010"></label>
     <label class="episode-control grow">Игра<select id="episode"></select></label>
-    <button id="previous" aria-label="Предыдущая игра">←</button><button id="next" aria-label="Следующая игра">→</button>
-    <label>Страница<select id="page"></select></label>
-    <label>Масштаб <output id="zoom-value">100%</output><input type="range" id="zoom" min="70" max="200" step="10" value="100" aria-label="Масштаб диаграмм"></label>
-    <label class="toggle"><input type="checkbox" id="reference" checked> Показать эталон</label>
-    <label>Расположение<select id="diagram-layout"><option value="stacked">Друг под другом</option><option value="side-by-side">Рядом</option></select></label>
+    <div class="game-navigation">
+      <button id="previous" aria-label="Предыдущая игра">Назад</button>
+      <button id="next" aria-label="Следующая игра">Дальше</button>
+    </div>
   </div>
   <div id="empty" class="empty" hidden>Нет игр, соответствующих фильтру.</div>
   <section id="content">
     <div class="case"><h2 id="case-label"></h2><span id="answer-badge" class="badge"></span><span id="exact-badge" class="badge"></span></div>
+    <div class="diagram-bar">
+      <label class="page-control">Страница <select id="page"></select></label>
+      <details class="diagram-options">
+        <summary>Отображение</summary>
+        <div class="diagram-settings">
+          <label>Масштаб <output id="zoom-value">100%</output><input type="range" id="zoom" min="70" max="200" step="10" value="100" aria-label="Масштаб диаграмм"></label>
+          <label class="toggle"><input type="checkbox" id="reference" checked> Показать эталон</label>
+          <label>Расположение<select id="diagram-layout"><option value="stacked">Друг под другом</option><option value="side-by-side">Рядом</option></select></label>
+        </div>
+      </details>
+    </div>
     <div class="diagrams" id="diagrams">
       <article class="card"><div class="card-head">Фактический обмен <span id="actual-status"></span></div><div id="actual-diagram" class="svg-wrap"></div></article>
       <article class="card" id="reference-card"><div class="card-head">Программный эталон <span>для тех же x и y</span></div><div id="reference-diagram" class="svg-wrap"></div></article>
@@ -83,12 +187,22 @@ __RESULTS_LINK__
 const data = JSON.parse(document.getElementById("protocol-data").textContent);
 const $ = id => document.getElementById(id);
 let visible = [], current = null;
-const percent = m => m?.rate == null ? "—" : `${(100*m.rate).toFixed(1)}% · ${m.count}/${m.total}`;
-$("run-label").textContent = `${data.task.toUpperCase()} · n=${data.n} · ${data.channel}`;
+const ratio = m => m?.total ? `${m.count}/${m.total}` : "—";
+const label = [`${data.task.toUpperCase()} · n=${data.n}`, data.channel];
+if (data.models?.length) label.push(data.models.join(" / "));
+if (data.seed != null) label.push(`seed ${data.seed}`);
+if (data.time_utc) {
+  const date = new Date(data.time_utc);
+  if (!Number.isNaN(date.getTime())) {
+    const utc = new Intl.DateTimeFormat("ru-RU", { dateStyle: "short", timeStyle: "short", timeZone: "UTC" });
+    label.push(`${utc.format(date)} UTC`);
+  }
+}
+$("run-label").textContent = label.join(" · ");
 $("total").textContent = data.summary.joint_accuracy.total;
-$("accuracy").textContent = percent(data.summary.joint_accuracy);
-$("exact").textContent = percent(data.summary.exact_execution);
-$("rounds").textContent = data.summary.mean_rounds == null ? "—" : data.summary.mean_rounds.toFixed(2);
+$("accuracy").textContent = ratio(data.summary.joint_accuracy);
+$("exact").textContent = ratio(data.summary.exact_execution);
+$("rounds").textContent = data.summary.mean_rounds == null ? "—" : new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(data.summary.mean_rounds);
 $("incomplete").hidden = data.summary.run_complete;
 function option(value, label) { const e=document.createElement("option");e.value=String(value);e.textContent=label;return e; }
 function refreshList() {

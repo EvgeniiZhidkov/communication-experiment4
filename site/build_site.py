@@ -119,18 +119,18 @@ def publish_run(output, run):
 
 def describe_run(run):
     settings = run.header.get("config", run.header)
-    details = [run.header["channel"], run.started.strftime("%d.%m.%Y · %H:%M UTC")]
+    details = [("Канал", run.header["channel"])]
     if "seed" in settings:
-        details.insert(1, f"seed {settings['seed']}")
+        details.append(("Seed", str(settings["seed"])))
     players = settings.get("alice"), settings.get("bob")
     models = [player.get("model") or player.get("backend") for player in players if isinstance(player, dict)]
     if models:
-        details.append(models[0] if len(set(models)) == 1 else " / ".join(models))
+        details.append(("Модель", models[0] if len(set(models)) == 1 else " / ".join(models)))
     if run.header.get("protocol") == "baseline":
-        details.append("baseline")
+        details.append(("Протокол", "baseline"))
     if run.header.get("mode") == "step":
-        details.append("отдельные ходы")
-    return " · ".join(details)
+        details.append(("Режим", "Отдельные ходы"))
+    return details
 
 
 def ratio(metric):
@@ -141,17 +141,33 @@ def render_metrics(summary):
     if "joint_accuracy" in summary:
         rounds = summary.get("mean_rounds")
         mean = f"{rounds:.2f}".rstrip("0").rstrip(".").replace(".", ",") if rounds is not None else "—"
-        metrics = (("Оба ответа верны", ratio(summary["joint_accuracy"])),
-                   ("Точное исполнение", ratio(summary["exact_execution"])),
-                   ("Раундов в среднем", mean))
+        rates = (("Оба ответа верны", summary["joint_accuracy"], "Правильный итоговый бит у Алисы и Боба."),
+                 ("Точное исполнение", summary["exact_execution"], "Все ходы и ответы совпали с эталоном."))
     else:
-        metrics = tuple((label, ratio(summary[key])) for label, key in (
+        rates = tuple((label, summary[key], "") for label, key in (
             ("Правильные ходы", "next_action_accuracy"), ("Правильные ответы", "output_accuracy"),
             ("Все решения", "decision_accuracy")))
-    return "".join(f"<div><dt>{label}</dt><dd>{value}</dd></div>" for label, value in metrics)
+    metrics = []
+    for label, rate, definition in rates:
+        meter = (f'<meter aria-label="{label}" min="0" max="{rate["total"]}" value="{rate["count"]}"></meter>'
+                 if rate["total"] else "")
+        note = f'<span class="metric-note">{definition}</span>' if definition else ""
+        metrics.append(f'<div><dt>{label}</dt><dd><strong>{ratio(rate)}</strong>{meter}{note}</dd></div>')
+    if "joint_accuracy" in summary:
+        metrics.append(f'<div><dt>Раундов в среднем</dt><dd><strong>{mean}</strong></dd></div>')
+    return "".join(metrics)
 
 
-def render_run(run, url, available, *, active):
+def render_run_entry(run, details):
+    label = " · ".join(f"seed {value}" if key == "Seed" else value for key, value in details)
+    return f'''<li><a class="run-entry" href="#{quote(run.slug)}" data-run="{escape(run.slug)}">
+      <strong>{escape(run.title)}</strong>
+      <time datetime="{run.started.isoformat()}">{run.started.strftime("%d.%m.%y %H:%M")}</time>
+      <span>{escape(label)}</span>
+    </a></li>'''
+
+
+def render_run(run, url, available, details, *, active):
     alias = OLD_LINKS.get(run.slug)
     alias_attribute = f' data-alias="{alias}"' if alias else ""
     visibility = "" if active else " hidden"
@@ -162,6 +178,8 @@ def render_run(run, url, available, *, active):
         status.append(f"Таймауты — {count}")
     if "joint_accuracy" in run.summary and not run.has_viewer:
         status.append("Нет сохранённых игр")
+    elif run.header.get("mode") == "step":
+        status.append("Режим отдельных ходов. Данные доступны в журнале.")
     status_line = f'<p class="run-status">{" · ".join(status)}</p>' if status else ""
     analyze = f'<a class="button" href="{url}rounds/index.html">Разобрать раунды</a>' if run.has_viewer else ""
     downloads = [("journal.jsonl", "Журнал JSONL"), ("summary.json", "Сводка JSON")]
@@ -170,18 +188,22 @@ def render_run(run, url, available, *, active):
     if "deviation_explanations.jsonl" in available:
         downloads.append(("deviation_explanations.jsonl", "Разбор ошибок"))
     links = "".join(f'<a href="{url}{name}" download>{label}</a>' for name, label in downloads)
+    facts = details + [("Время UTC", run.started.strftime("%d.%m.%Y %H:%M"))]
+    settings = run.header.get("config", run.header)
+    if selected := settings.get("case_indices"):
+        facts.append(("Пары из выборки", ", ".join(map(str, selected))))
+    metadata = "".join(f'<div><dt>{key}</dt><dd>{escape(value)}</dd></div>' for key, value in facts)
     graph = f'''<figure class="run-plot">
       <a href="{url}plots.png"><img src="{url}plots.png" alt="Графики точности и ошибок для {escape(run.title)}" loading="lazy"></a>
-      <figcaption><a href="{url}plots.png">Открыть график</a></figcaption>
+      <figcaption>Графики точности и ошибок</figcaption>
     </figure>''' if run.plot else ""
     return f'''<article class="run" id="{escape(run.slug)}" aria-labelledby="{escape(run.slug)}-title"{alias_attribute}{visibility}>
-      <div class="run-info">
-        <header><h3 id="{escape(run.slug)}-title">{escape(run.title)}</h3>
-        <p class="run-meta">{escape(describe_run(run))}</p>{status_line}</header>
+        <header><h2 id="{escape(run.slug)}-title" tabindex="-1">{escape(run.title)}</h2>
+        <dl class="run-meta">{metadata}</dl>{status_line}</header>
         <dl class="metrics">{render_metrics(run.summary)}</dl>
-        <div class="run-links">{analyze}{links}</div>
-      </div>
-      {graph}
+        <div class="run-links">{analyze}<details class="run-files"><summary>Скачать данные</summary>
+          <div class="file-links">{links}</div></details></div>
+        {graph}
     </article>'''
 
 
@@ -198,10 +220,10 @@ def old_redirect(output, slug, url):
 def write_project(output):
     source = (ROOT / "communication_complexity_final (1).html").read_text(encoding="utf-8")
     style = """<style>
-      html { scroll-padding-top: 3.5rem; }
+      html { scroll-padding-top: 3.75rem; }
       .project-nav { position: sticky; top: 0; z-index: 5; margin: 0; padding: 0 1.5rem;
-        background: #142d3b; min-height: 3rem; align-items: center; }
-      .project-nav a { color: #d5f1eb; font-weight: 600; }
+        background: #f3f7f8; border-bottom: 1px solid #9dafae; min-height: 3.5rem; align-items: center; }
+      .project-nav a { color: #145449; font-weight: 600; }
       @media print { .project-nav { display: none; } }
     </style>"""
     nav = '<nav class="project-nav" aria-label="Навигация сайта"><a href="index.html#results">← К прогонам</a></nav>'
@@ -211,11 +233,14 @@ def write_project(output):
 
 def build(output):
     output.mkdir(parents=True, exist_ok=True)
-    cards, options, viewers = [], [], []
+    cards, entries, options, viewers = [], [], [], []
     for run in collect_runs(RUNS):
         url, available = publish_run(output, run)
-        cards.append(render_run(run, url, available, active=not cards))
-        label = f"{run.title} · {describe_run(run)}"
+        details = describe_run(run)
+        cards.append(render_run(run, url, available, details, active=not cards))
+        entries.append(render_run_entry(run, details))
+        label = " · ".join((run.title, run.started.strftime("%d.%m.%Y %H:%M UTC"),
+                            *(f"seed {value}" if key == "Seed" else value for key, value in details)))
         options.append(f'<option value="{escape(run.slug)}">{escape(label)}</option>')
         if run.has_viewer:
             target = output / "runs" / run.folder / "rounds"
@@ -226,6 +251,7 @@ def build(output):
 
     template = (SITE / "index.html").read_text(encoding="utf-8")
     html = template.replace("<!-- RUN_OPTIONS -->", "\n".join(options) or "<option>Нет прогонов</option>")
+    html = html.replace("<!-- RUN_LIST -->", "\n".join(entries))
     html = html.replace("<!-- RUN_CARDS -->", "\n".join(cards) or "<p>В архиве пока нет результатов.</p>")
     (output / "index.html").write_text(html, encoding="utf-8")
     for name in ("style.css", "app.js"):

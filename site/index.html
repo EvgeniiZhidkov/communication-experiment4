@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Прогоны эксперимента E4 и разбор полудуплексных протоколов по раундам.">
-  <meta name="theme-color" content="#142d3b">
+  <meta name="theme-color" content="#f3f7f8">
   <title>E4 · Исполнение полудуплексных протоколов</title>
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#results">Перейти к прогонам</a>
   <header class="site-header">
     <nav class="wrap topbar" aria-label="Навигация">
       <a class="brand" href="#top">
@@ -19,6 +20,7 @@
       <div class="nav-links">
         <a href="#results">Прогоны</a>
         <a href="#method">Метрики</a>
+        <a href="project.html#e4">Эксперимент</a>
         <a href="https://github.com/EvgeniiZhidkov/communication-experiment4">GitHub</a>
       </div>
     </nav>
@@ -26,25 +28,38 @@
 
   <main id="top" class="wrap">
     <section id="results" aria-labelledby="results-title">
-      <div class="section-heading">
-        <h1 id="results-title">Прогоны</h1>
-        <div class="run-picker">
-          <label for="run">Выбрать прогон</label>
-          <select id="run" disabled>
-            <!-- RUN_OPTIONS -->
-          </select>
-        </div>
-      </div>
+      <h1 id="results-title">Прогоны</h1>
       <noscript><p><a href="https://github.com/EvgeniiZhidkov/communication-experiment4/tree/main/runs">Все прогоны на GitHub</a></p></noscript>
-      <div id="run-results">
-        <!-- RUN_CARDS -->
+      <p class="run-empty" id="run-missing" role="status" hidden>Прогон из ссылки не найден. Выберите нужный прогон в архиве.</p>
+      <p class="visually-hidden" id="run-announcement" aria-live="polite"></p>
+      <div class="run-workspace">
+        <aside class="run-archive" aria-label="Архив прогонов">
+          <div class="run-select" id="run-select" hidden>
+            <label for="run">Выбрать прогон</label>
+            <select id="run" disabled>
+              <!-- RUN_OPTIONS -->
+            </select>
+          </div>
+          <div class="run-browser" id="run-browser" hidden>
+            <label for="run-search">Найти прогон</label>
+            <input id="run-search" type="search" placeholder="Задача, модель, seed, дата" autocomplete="off">
+            <p class="run-count" id="run-count" aria-live="polite"></p>
+            <ul class="run-list" id="run-list" aria-label="Прогоны">
+              <!-- RUN_LIST -->
+            </ul>
+            <p class="run-empty" id="run-empty" hidden>Попробуйте сократить запрос или проверить название модели.</p>
+          </div>
+        </aside>
+        <div id="run-results">
+          <!-- RUN_CARDS -->
+        </div>
       </div>
     </section>
 
     <section id="method" aria-labelledby="method-title">
       <h2 id="method-title">Метрики</h2>
       <dl class="definitions">
-        <div><dt>Оба ответа верны</dt><dd>Алиса и Боб получили правильный итоговый бит.</dd></div>
+        <div><dt>Оба ответа верны</dt><dd>Алиса и Боб выдали правильный итоговый бит.</dd></div>
         <div><dt>Точное исполнение</dt><dd>Все ходы и ответы совпали с программным эталоном.</dd></div>
         <div><dt>Раунды</dt><dd>Считаются раунды связи. Итоговые ответы выдаются локально.</dd></div>
       </dl>

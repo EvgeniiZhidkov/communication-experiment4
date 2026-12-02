@@ -166,7 +166,11 @@ def load_protocol_log(log_path: str | Path) -> dict:
         })
     if not episodes:
         raise ValueError("В журнале нет сохранённых эпизодов для визуализации.")
+    players = (selection.get("alice"), selection.get("bob"))
+    models = [player.get("model") or player.get("backend") for player in players if isinstance(player, dict)]
     return {"source": log_path.name, "task": config.task, "n": config.n, "channel": config.channel,
+            "seed": selection.get("seed"), "models": list(dict.fromkeys(model for model in models if model)),
+            "time_utc": header.get("time_utc"),
             "implementation": config.implementation.name, "summary": summary, "episodes": episodes}
 
 
