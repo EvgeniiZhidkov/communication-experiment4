@@ -18,10 +18,11 @@ const runs = Array.from(body.querySelectorAll("tr[id]"), row => {
     header.dataset.sort, row.cells[header.cellIndex].dataset.value,
   ]));
   const models = JSON.parse(row.dataset.models);
+  const requestedModels = JSON.parse(row.dataset.requestedModels || "[]");
   const statuses = Array.from(row.querySelectorAll("[data-status]"), item => item.dataset.status);
   const date = row.dataset.date;
   const text = [
-    row.cells[0].textContent, values.channel, ...models, ...statuses,
+    row.cells[0].textContent, values.channel, ...models, ...requestedModels, ...statuses,
     `n=${values.length} seed ${values.seed}`, date, row.querySelector("time").textContent,
   ].join(" ").toLowerCase();
   return { row, values, date, models, statuses, text };

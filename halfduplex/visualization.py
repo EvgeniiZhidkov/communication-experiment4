@@ -305,13 +305,15 @@ def export_protocols(log_path: str | Path, *, output_dir: str | Path | None = No
                      formats: tuple[str, ...] = ("svg", "pdf", "png"), episode: int | None = None,
                      rounds_per_page: int = 20, dpi: int = 300,
                      results_url: str | None = None,
-                     report_path: str | Path | None = None) -> ProtocolExport:
+                     report_path: str | Path | None = None,
+                     model_labels: dict[str, str] | None = None) -> ProtocolExport:
     """Write a self-contained viewer plus actual/reference figures for each episode.
 
     episode is a one-based ordinal in the journal, not case_index. Long traces are
     paginated; all recorded rounds and the final local decisions remain visible.
     results_url optionally adds navigation back to the hosted results.
     report_path optionally uses scoring saved with the original experiment.
+    model_labels optionally maps API identifiers to display names.
     """
     formats = tuple(dict.fromkeys(formats))
     if not formats or set(formats) - {"svg", "pdf", "png"}:
@@ -321,6 +323,8 @@ def export_protocols(log_path: str | Path, *, output_dir: str | Path | None = No
     if not isinstance(dpi, int) or isinstance(dpi, bool) or not 72 <= dpi <= 1200:
         raise ValueError("dpi должно быть целым числом от 72 до 1200.")
     data = load_protocol_log(log_path, report_path=report_path)
+    if model_labels:
+        data["models"] = list(dict.fromkeys(model_labels.get(model, model) for model in data["models"]))
     if episode is not None:
         if not isinstance(episode, int) or isinstance(episode, bool) or not 1 <= episode <= len(data["episodes"]):
             raise ValueError(f"episode должно быть от 1 до {len(data['episodes'])}.")

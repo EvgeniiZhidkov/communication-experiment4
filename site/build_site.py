@@ -19,6 +19,10 @@ ROOT = SITE.parent
 RUNS = ROOT / "runs"
 PUBLIC_FILES = ("manifest.json", "report.jsonl", "calculations.jsonl", "deviation_explanations.jsonl")
 PLAYER_LABELS = {"Alice": "Алиса", "Bob": "Боб"}
+MODEL_LABELS = {
+    "deepseek-flash": "DeepSeek-V4.1-Flash-1017",
+    "deepseek-v4.1-flash-1017": "DeepSeek-V4.1-Flash-1017",
+}
 OLD_LINKS = {
     "e4_ip-silence_n4_seed42_20261117T152217_079029Z_7144d9f1": "ip-n4",
     "e4_eq-silence_n4_seed42_20261117T163132_834171Z_ab15fbd6": "eq-n4",
@@ -94,7 +98,8 @@ def collect_runs(root):
 
 
 def write_viewer(journal, target, back, report):
-    export_protocols(journal, output_dir=target, formats=("svg",), results_url=back, report_path=report)
+    export_protocols(journal, output_dir=target, formats=("svg",), results_url=back, report_path=report,
+                     model_labels=MODEL_LABELS)
 
 
 def publish_run(output, run):
@@ -190,12 +195,15 @@ def render_run_row(run, url, available, prompt_data):
         if isinstance(player := settings.get(role), dict):
             if model := player.get("model") or player.get("backend"):
                 models[name] = model
+    requested_models = list(dict.fromkeys(models.values()))
+    models = {role: MODEL_LABELS.get(model, model) for role, model in models.items()}
     model_names = list(dict.fromkeys(models.values()))
     if len(model_names) > 1:
         model_cell = "".join(f'<span><small>{role}</small> {escape(model)}</span>' for role, model in models.items())
     else:
         model_cell = escape(model_names[0]) if model_names else "—"
     model_data = escape(json.dumps(model_names, ensure_ascii=False))
+    requested_model_data = escape(json.dumps(requested_models, ensure_ascii=False))
 
     protocol = run.header.get("protocol")
     notes = []
@@ -225,6 +233,7 @@ def render_run_row(run, url, available, prompt_data):
         run_label += " · " + " / ".join(model_names)
     files = render_files(run, url, available, settings)
     return f'''<tr id="{escape(run.slug)}" data-models="{model_data}" data-date="{started.date()}"
+      data-requested-models="{requested_model_data}"
       data-run-label="{escape(run_label)}"{alias_attribute}>
       <th scope="row" data-value="{scenario}" tabindex="-1"><span class="scenario">{scenario}</span>{"".join(notes)}</th>
       <td class="numeric" data-value="{length}">{length}</td>
