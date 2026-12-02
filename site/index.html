@@ -93,5 +93,34 @@
       </div>
     </section>
   </main>
+
+  <dialog class="run-preview" id="run-preview" aria-labelledby="preview-title" aria-describedby="preview-run">
+    <header class="preview-header">
+      <div>
+        <h2 id="preview-title"></h2>
+        <p id="preview-run"></p>
+      </div>
+      <form method="dialog">
+        <button type="submit" autofocus>Закрыть</button>
+      </form>
+    </header>
+    <div class="preview-pane" id="plot-pane" hidden>
+      <div class="plot-viewport" id="plot-viewport" role="region" aria-label="Изображение графика" tabindex="0">
+        <p class="plot-status" id="plot-status" role="status"></p>
+      </div>
+      <div class="plot-actions">
+        <button id="plot-scale" type="button" aria-controls="plot-viewport" hidden>Увеличить</button>
+        <a id="plot-download" download>Скачать PNG</a>
+      </div>
+    </div>
+    <div class="preview-pane" id="prompt-pane" hidden>
+      <div class="prompt-tools">
+        <label for="prompt-role">Участник</label>
+        <select id="prompt-role"></select>
+        <p id="prompt-context"></p>
+      </div>
+      <pre class="prompt-text" id="prompt-text" aria-label="Первое сохранённое сообщение модели" tabindex="0"></pre>
+    </div>
+  </dialog>
 </body>
 </html>

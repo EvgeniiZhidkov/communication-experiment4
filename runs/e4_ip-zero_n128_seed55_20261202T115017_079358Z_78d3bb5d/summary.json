@@ -1,0 +1,19 @@
+{
+  "next_action_accuracy": {
+    "count": 1,
+    "total": 1,
+    "rate": 1.0
+  },
+  "output_accuracy": {
+    "count": 0,
+    "total": 0,
+    "rate": null
+  },
+  "decision_accuracy": {
+    "count": 1,
+    "total": 1,
+    "rate": 1.0
+  },
+  "errors": {},
+  "run_complete": true
+}

@@ -18,6 +18,7 @@ SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
 RUNS = ROOT / "runs"
 PUBLIC_FILES = ("manifest.json", "report.jsonl", "calculations.jsonl", "deviation_explanations.jsonl")
+PLAYER_LABELS = {"Alice": "Алиса", "Bob": "Боб"}
 OLD_LINKS = {
     "e4_ip-silence_n4_seed42_20261117T152217_079029Z_7144d9f1": "ip-n4",
     "e4_eq-silence_n4_seed42_20261117T163132_834171Z_ab15fbd6": "eq-n4",
@@ -144,9 +145,9 @@ def render_files(run, url, available, settings):
         downloads.append(("calculations.jsonl", "Расчёты"))
     if "deviation_explanations.jsonl" in available:
         downloads.append(("deviation_explanations.jsonl", "Разбор ошибок"))
-    if run.plot:
-        downloads.append(("plots.png", "График PNG"))
     links = "".join(f'<a href="{url}{name}" download>{label}</a>' for name, label in downloads)
+    if run.plot:
+        links += f'<a href="{url}plots.png" data-preview="plot">График PNG</a>'
     facts = []
     if selected := settings.get("case_indices"):
         facts.append(("Пары из выборки", ", ".join(map(str, selected))))
@@ -159,7 +160,26 @@ def render_files(run, url, available, settings):
     return f'<details class="run-files"><summary>Открыть</summary><div class="file-links">{links}</div>{facts_list}</details>'
 
 
-def render_run_row(run, url, available):
+def publish_prompts(run, output):
+    source = run.journal.with_name("prompts.json")
+    if not source.is_file():
+        return ""
+    prompts = json.loads(source.read_text(encoding="utf-8"))
+    if not prompts:
+        return ""
+    entries, plain = [], []
+    for prompt in prompts:
+        role = PLAYER_LABELS[prompt["role"]]
+        context = f'Пара {prompt["case"]} · повтор {prompt["repeat"]} · раунд {prompt["round"]}'
+        prompt_text = prompt["text"]
+        entries.append(f'<div data-role="{role}" data-context="{escape(context)}">{escape(prompt_text)}</div>')
+        plain.append(f"{role} — {context}\n\n{prompt_text}")
+    target = output / "runs" / run.folder / "prompts.txt"
+    target.write_text("\n\n".join(plain), encoding="utf-8")
+    return '<template class="prompt-data">' + "".join(entries) + "</template>"
+
+
+def render_run_row(run, url, available, prompt_data):
     settings = run.header.get("config", run.header)
     scenario = run.header["function"].upper()
     length = run.header["n"]
@@ -183,8 +203,14 @@ def render_run_row(run, url, available):
         notes.append(f'<span class="run-note">{escape(protocol)}</span>')
     if run.header.get("mode") == "step":
         notes.append('<span class="run-note">Отдельные ходы</span>')
+    actions = []
     if run.has_viewer:
-        notes.append(f'<a class="rounds-link" href="{url}rounds/index.html">Разбор раундов</a>')
+        actions.append(f'<a class="rounds-link" href="{url}rounds/index.html">Раунды</a>')
+    if prompt_data:
+        actions.append(f'<a href="{url}prompts.txt" data-preview="prompt">Промпт</a>')
+    else:
+        actions.append('<span class="run-note">Промпт не сохранён</span>')
+    notes.append(f'<div class="run-actions">{"".join(actions)}</div>{prompt_data}')
 
     started = run.started.astimezone(timezone.utc)
     alias = OLD_LINKS.get(run.slug)
@@ -194,8 +220,12 @@ def render_run_row(run, url, available):
     status_class = "run-status" if statuses[0][0] == "Завершён" else "run-status run-issue"
     mean = run.summary.get("mean_rounds")
     rounds = f"{mean:.2f}".rstrip("0").rstrip(".").replace(".", ",") if mean is not None else "—"
+    run_label = f"{scenario} · n={length} · {started:%d.%m.%Y %H:%M} UTC"
+    if model_names:
+        run_label += " · " + " / ".join(model_names)
     files = render_files(run, url, available, settings)
-    return f'''<tr id="{escape(run.slug)}" data-models="{model_data}" data-date="{started.date()}"{alias_attribute}>
+    return f'''<tr id="{escape(run.slug)}" data-models="{model_data}" data-date="{started.date()}"
+      data-run-label="{escape(run_label)}"{alias_attribute}>
       <th scope="row" data-value="{scenario}" tabindex="-1"><span class="scenario">{scenario}</span>{"".join(notes)}</th>
       <td class="numeric" data-value="{length}">{length}</td>
       <td class="channel" data-value="{escape(channel)}">{escape(channel)}</td>
@@ -239,7 +269,7 @@ def build(output):
     rows, viewers = [], []
     for run in collect_runs(RUNS):
         url, available = publish_run(output, run)
-        rows.append(render_run_row(run, url, available))
+        rows.append(render_run_row(run, url, available, publish_prompts(run, output)))
         if run.has_viewer:
             target = output / "runs" / run.folder / "rounds"
             back = Path(os.path.relpath(output / "index.html", target)).as_posix() + f"#{quote(run.slug)}"

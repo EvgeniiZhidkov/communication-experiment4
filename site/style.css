@@ -217,6 +217,14 @@ main { padding-block: 2rem 3.5rem; }
 .scenario { display: block; font-size: .95rem; font-weight: 700; }
 .run-note, .rounds-link { display: block; font-size: .79rem; }
 .run-note { color: var(--muted); overflow-wrap: anywhere; }
+.run-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: .65rem;
+  font-size: .79rem;
+}
+.run-actions a { display: inline-block; padding-block: .17rem; }
 .rounds-link { inline-size: fit-content; padding-block: .17rem; }
 .numeric { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .run-table td.numeric { text-align: end; padding-inline-end: 1.15rem; }
@@ -235,6 +243,98 @@ main { padding-block: 2rem 3.5rem; }
 .file-facts { margin-block: .65rem .25rem; }
 .file-facts dt { color: var(--muted); }
 .file-facts dd { margin-block-end: .3rem; overflow-wrap: anywhere; }
+
+.run-preview {
+  inline-size: min(74rem, calc(100% - 1.5rem));
+  max-inline-size: none;
+  max-block-size: calc(100dvh - 1.5rem);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--strong-line);
+  border-radius: .35rem;
+  background: var(--surface);
+  color: var(--ink);
+}
+.run-preview[open], .preview-pane { display: flex; flex-direction: column; }
+.preview-pane { min-block-size: 0; }
+.run-preview::backdrop { background: rgb(25 46 45 / .58); }
+.preview-header, .plot-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem .8rem;
+  padding: .8rem 1rem;
+}
+.preview-header { border-block-end: 1px solid var(--line); }
+.preview-header h2 { font-size: 1.15rem; }
+.preview-header p {
+  margin-block-start: .2rem;
+  color: var(--muted);
+  font-size: .82rem;
+  overflow-wrap: anywhere;
+}
+.run-preview button, .plot-actions a {
+  min-block-size: 2.5rem;
+  padding: .35rem .7rem;
+  color: var(--accent);
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 600;
+}
+.run-preview button, .prompt-tools select {
+  border: 1px solid var(--strong-line);
+  border-radius: .2rem;
+  background: var(--surface);
+  cursor: pointer;
+}
+.run-preview button:hover { background: var(--hover); }
+.plot-viewport {
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #fff;
+}
+.plot-viewport:focus-visible { outline-offset: -3px; }
+.plot-viewport img { display: block; max-inline-size: 100%; block-size: auto; margin-inline: auto; }
+.plot-viewport.plot-zoomed img { max-inline-size: none; }
+.plot-status { padding: 2rem 1rem; color: var(--muted); }
+.plot-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  border-block-start: 1px solid var(--line);
+  background: var(--paper);
+}
+.plot-actions a { display: inline-flex; align-items: center; }
+.prompt-preview { inline-size: min(57rem, calc(100% - 1.5rem)); }
+.prompt-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem .7rem;
+  padding: .6rem 1rem;
+  border-block-end: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--muted);
+  font-size: .85rem;
+}
+.prompt-tools select {
+  min-block-size: 2.4rem;
+  padding-inline: .5rem;
+  color: var(--ink);
+  font: inherit;
+}
+.prompt-text {
+  min-block-size: 0;
+  margin: 0;
+  padding: 1rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font: .9rem/1.6 var(--data-font);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.prompt-text:focus-visible { outline-offset: -3px; }
 
 #method { margin-block-start: 2.5rem; }
 .definitions {
@@ -267,7 +367,7 @@ main { padding-block: 2rem 3.5rem; }
   .nav-links a { min-block-size: 2.25rem; }
   .filter-fields, .extra-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .filter-search { grid-column: 1 / -1; }
-  .run-filters input, .run-filters select { font-size: 1rem; }
+  .run-filters input, .run-filters select, .prompt-tools select { font-size: 1rem; }
 }
 @media (max-width: 32rem) {
   .wrap { width: calc(100% - 2rem); }

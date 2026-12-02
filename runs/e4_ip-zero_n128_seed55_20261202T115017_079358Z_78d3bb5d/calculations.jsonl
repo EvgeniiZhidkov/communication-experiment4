@@ -1,0 +1,1 @@
+{"type": "decision.calculation", "time_utc": "2026-12-02T11:50:57.027394+00:00", "case_index": 0, "call_id": "alice_c09e181511f040afb6a4483df14767b7", "role": "Alice", "round": 64, "calculation": "choice=11 pass1 A11/B11 acc=0 idx61 pair=11 from input, SEND; pass1 remaining idx62-63 then pass2", "action": "SEND_1"}

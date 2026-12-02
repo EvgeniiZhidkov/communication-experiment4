@@ -12,6 +12,7 @@ __pycache__/
 !/runs/**/report.jsonl
 !/runs/**/summary.json
 !/runs/**/calculations.jsonl
+!/runs/**/prompts.json
 !/runs/**/deviation_explanations.jsonl
 !/runs/**/journal_analysis_*.jsonl
 !/runs/**/plots.png
