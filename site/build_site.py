@@ -186,6 +186,7 @@ def publish_prompts(run, output):
 
 def render_run_row(run, url, available, prompt_data):
     settings = run.header.get("config", run.header)
+    experiment = escape(run.header.get("experiment") or "E4 · Исполнение полудуплексных протоколов")
     scenario = run.header["function"].upper()
     length = run.header["n"]
     channel = run.header["channel"]
@@ -236,6 +237,7 @@ def render_run_row(run, url, available, prompt_data):
       data-requested-models="{requested_model_data}"
       data-run-label="{escape(run_label)}"{alias_attribute}>
       <th scope="row" data-value="{scenario}" tabindex="-1"><span class="scenario">{scenario}</span>{"".join(notes)}</th>
+      <td class="experiment" data-value="{experiment}">{experiment}</td>
       <td class="numeric" data-value="{length}">{length}</td>
       <td class="channel" data-value="{escape(channel)}">{escape(channel)}</td>
       <td class="models" data-value="{escape(" / ".join(model_names))}">{model_cell}</td>
@@ -292,7 +294,7 @@ def build(output):
 
     template = (SITE / "index.html").read_text(encoding="utf-8")
     html = template.replace("<!-- RUN_ROWS -->", "\n".join(rows) or
-                            '<tr><td colspan="11">В архиве пока нет прогонов.</td></tr>')
+                            '<tr><td colspan="12">В архиве пока нет прогонов.</td></tr>')
     (output / "index.html").write_text(html, encoding="utf-8")
     for name in ("style.css", "app.js"):
         shutil.copyfile(SITE / name, output / name)

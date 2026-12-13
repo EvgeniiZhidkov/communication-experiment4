@@ -20,10 +20,10 @@ const runs = Array.from(body.querySelectorAll("tr[id]"), row => {
   const statuses = Array.from(row.querySelectorAll("[data-status]"), item => item.dataset.status);
   const date = row.dataset.date;
   const text = [
-    row.cells[0].textContent, values.channel, ...models, ...requestedModels, ...statuses,
+    row.cells[0].textContent, values.experiment, values.channel, ...models, ...requestedModels, ...statuses,
     `n=${values.length} seed ${values.seed}`, date, row.querySelector("time").textContent,
   ].join(" ").toLowerCase();
-  const fields = { scenario: [values.scenario], channel: [values.channel], length: [values.length],
+  const fields = { experiment: [values.experiment], scenario: [values.scenario], channel: [values.channel], length: [values.length],
     model: models, status: statuses };
   return { row, values, date, fields, text };
 });

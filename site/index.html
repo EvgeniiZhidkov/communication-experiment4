@@ -13,10 +13,6 @@
   <a class="skip-link" href="#results">Перейти к прогонам</a>
   <header class="site-header">
     <nav class="wrap topbar" aria-label="Навигация">
-      <a class="brand" href="#top">
-        <span class="brand-mark">E4</span>
-        <span class="brand-title">Исполнение полудуплексных протоколов</span>
-      </a>
       <div class="nav-links">
         <a href="#results">Прогоны</a>
         <a href="#method">Метрики</a>
@@ -34,6 +30,12 @@
           <label class="filter-search">Поиск
             <input name="search" type="search" placeholder="Модель, seed, дата" autocomplete="off">
           </label>
+          <div class="filter-field">Эксперимент
+            <details class="facet" data-field="experiment" name="run-options">
+              <summary>Все эксперименты</summary>
+              <div class="facet-options" role="group" aria-label="Эксперимент"></div>
+            </details>
+          </div>
           <div class="filter-field">Сценарий
             <details class="facet" data-field="scenario" name="run-options">
               <summary>Все сценарии</summary>
@@ -85,6 +87,7 @@
           <thead>
             <tr>
               <th scope="col" data-sort="scenario">Сценарий</th>
+              <th scope="col" data-sort="experiment">Эксперимент</th>
               <th scope="col" data-sort="length" data-number>n</th>
               <th scope="col" data-sort="channel">Канал</th>
               <th scope="col" data-sort="model">Модель</th>
