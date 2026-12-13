@@ -2,7 +2,7 @@
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 from hashlib import sha256
 from html import escape
 import json
@@ -12,8 +12,10 @@ import re
 import shutil
 import sys
 from urllib.parse import quote
+from zoneinfo import ZoneInfo
 
 
+MOSCOW = ZoneInfo("Europe/Moscow")
 SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
 RUNS = ROOT / "runs"
@@ -221,7 +223,7 @@ def render_run_row(run, url, available, prompt_data):
         actions.append('<span class="run-note">Промпт не сохранён</span>')
     notes.append(f'<div class="run-actions">{"".join(actions)}</div>{prompt_data}')
 
-    started = run.started.astimezone(timezone.utc)
+    started = run.started.astimezone(MOSCOW)
     alias = OLD_LINKS.get(run.slug)
     alias_attribute = f' data-alias="{alias}"' if alias else ""
     statuses = run_statuses(run)
@@ -229,7 +231,7 @@ def render_run_row(run, url, available, prompt_data):
     status_class = "run-status" if statuses[0][0] == "Завершён" else "run-status run-issue"
     mean = run.summary.get("mean_rounds")
     rounds = f"{mean:.2f}".rstrip("0").rstrip(".").replace(".", ",") if mean is not None else "—"
-    run_label = f"{scenario} · n={length} · {started:%d.%m.%Y %H:%M} UTC"
+    run_label = f"{scenario} · n={length} · {started:%d.%m.%Y %H:%M} МСК"
     if model_names:
         run_label += " · " + " / ".join(model_names)
     files = render_files(run, url, available, settings)
