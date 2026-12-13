@@ -293,6 +293,9 @@ def build(output):
                 old_redirect(output, alias, url)
 
     template = (SITE / "index.html").read_text(encoding="utf-8")
+    for asset in ("style.css", "app.js"):
+        version = sha256((SITE / asset).read_bytes()).hexdigest()[:12]
+        template = template.replace(f'"{asset}"', f'"{asset}?v={version}"')
     html = template.replace("<!-- RUN_ROWS -->", "\n".join(rows) or
                             '<tr><td colspan="12">В архиве пока нет прогонов.</td></tr>')
     (output / "index.html").write_text(html, encoding="utf-8")
