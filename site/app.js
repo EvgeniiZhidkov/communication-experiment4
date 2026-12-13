@@ -7,9 +7,7 @@ const count = document.getElementById("run-count");
 const empty = document.getElementById("run-empty");
 const missing = document.getElementById("run-missing");
 const extra = document.getElementById("extra-filters");
-const controls = Object.fromEntries(Array.from(form.elements)
-  .filter(control => control.name)
-  .map(control => [control.name, control]));
+const facets = new Map();
 const collator = new Intl.Collator("ru", { numeric: true, sensitivity: "base" });
 const storageKey = "e4-filters:" + window.location.pathname;
 
@@ -25,27 +23,88 @@ const runs = Array.from(body.querySelectorAll("tr[id]"), row => {
     row.cells[0].textContent, values.channel, ...models, ...requestedModels, ...statuses,
     `n=${values.length} seed ${values.seed}`, date, row.querySelector("time").textContent,
   ].join(" ").toLowerCase();
-  return { row, values, date, models, statuses, text };
+  const fields = { scenario: [values.scenario], channel: [values.channel], length: [values.length],
+    model: models, status: statuses };
+  return { row, values, date, fields, text };
 });
 
 const initialSort = headers.find(header => header.hasAttribute("aria-sort")).dataset.sort;
 let sortKey = initialSort;
 let direction = "descending";
 
-function fillSelect(name, values) {
-  const options = [...new Set(values.filter(Boolean))].sort(collator.compare);
-  controls[name].append(...options.map(value => new Option(value, value)));
+function createFacet(control) {
+  const name = control.dataset.field;
+  const summary = control.querySelector("summary");
+  const allLabel = summary.textContent;
+  const list = control.querySelector(".facet-options");
+  const values = [...new Set(runs.flatMap(run => run.fields[name]).filter(Boolean))].sort(collator.compare);
+
+  function checkbox(title) {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.defaultChecked = true;
+    label.append(input, title);
+    list.append(label);
+    return input;
+  }
+
+  const all = checkbox("Выбрать всё");
+  const items = values.map(checkbox);
+  let selected = null;
+
+  function sync() {
+    const checked = values.filter((_, i) => items[i].checked);
+    all.checked = checked.length === values.length;
+    all.indeterminate = !all.checked && checked.length > 0;
+    selected = all.checked ? null : new Set(checked);
+    const text = all.checked ? allLabel : checked.length === 1 ? checked[0] : `Выбрано ${checked.length}`;
+    summary.textContent = text;
+    summary.setAttribute("aria-label", list.getAttribute("aria-label") + " · " + text);
+    summary.title = all.checked ? allLabel : checked.join(", ");
+    control.classList.toggle("restricted", !all.checked);
+  }
+
+  list.addEventListener("input", event => {
+    if (event.target === all) {
+      for (const item of items) item.checked = all.checked;
+    }
+    sync();
+  });
+  control.addEventListener("keydown", event => {
+    if (event.key === "Escape" && control.open) {
+      control.open = false;
+      summary.focus();
+    }
+  });
+  sync();
+  facets.set(name, {
+    matches: entries => selected === null || entries.some(value => selected.has(value)),
+    selection: () => selected && [...selected],
+    restore(saved) {
+      const choices = typeof saved === "string" && saved ? [saved] : saved;
+      const valid = Array.isArray(choices) && (!choices.length || values.some(value => choices.includes(value)));
+      items.forEach((item, i) => { item.checked = !valid || choices.includes(values[i]); });
+      sync();
+    },
+  });
 }
+
+document.addEventListener("click", event => {
+  for (const control of form.querySelectorAll(".facet[open]")) {
+    if (!control.contains(event.target)) control.open = false;
+  }
+});
 
 function restoreState() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(storageKey));
     if (!saved) return;
-    for (const [name, control] of Object.entries(controls)) {
-      control.value = saved.filters?.[name] || "";
-      if (control.selectedIndex === -1) control.selectedIndex = 0;
+    for (const input of form.querySelectorAll("input[name]")) {
+      input.value = saved.filters?.[input.name] || "";
     }
-    extra.open = controls.from.value || controls.to.value || controls.status.value;
+    for (const [name, facet] of facets) facet.restore(saved.filters?.[name]);
+    extra.open = Boolean(form.elements.from.value || form.elements.to.value || facets.get("status").selection());
     if (headers.some(header => header.dataset.sort === saved.sortKey)) {
       sortKey = saved.sortKey;
       direction = saved.direction === "ascending" ? "ascending" : "descending";
@@ -57,6 +116,7 @@ function restoreState() {
 
 function saveState() {
   const filters = Object.fromEntries(new FormData(form));
+  for (const [name, facet] of facets) filters[name] = facet.selection();
   try {
     sessionStorage.setItem(storageKey, JSON.stringify({ filters, sortKey, direction }));
   } catch {
@@ -84,16 +144,12 @@ function sortRuns() {
 }
 
 function filterRuns() {
-  const { search, scenario, model, channel, length, from, to, status } = Object.fromEntries(new FormData(form));
+  const { search, from, to } = Object.fromEntries(new FormData(form));
   const words = search.toLowerCase().trim().split(/\s+/).filter(Boolean);
   let shown = 0;
-  for (const { row, values, date, models, statuses, text } of runs) {
+  for (const { row, fields, date, text } of runs) {
     row.hidden = !(
-      (!scenario || values.scenario === scenario)
-      && (!channel || values.channel === channel)
-      && (!length || values.length === length)
-      && (!model || models.includes(model))
-      && (!status || statuses.includes(status))
+      [...facets].every(([name, facet]) => facet.matches(fields[name]))
       && (!from || date >= from)
       && (!to || date <= to)
       && words.every(word => text.includes(word))
@@ -132,9 +188,7 @@ function showLinkedRun() {
 }
 
 if (runs.length) {
-  for (const name of ["scenario", "channel", "length"]) fillSelect(name, runs.map(run => run.values[name]));
-  fillSelect("model", runs.flatMap(run => run.models));
-  fillSelect("status", runs.flatMap(run => run.statuses));
+  form.querySelectorAll(".facet").forEach(createFacet);
   for (const header of headers) {
     const button = document.createElement("button");
     button.type = "button";
@@ -152,7 +206,12 @@ if (runs.length) {
   restoreState();
   form.hidden = false;
   form.addEventListener("input", filterRuns);
-  form.addEventListener("reset", () => queueMicrotask(filterRuns));
+  form.addEventListener("reset", event => {
+    event.preventDefault();
+    for (const input of form.querySelectorAll("input[name]")) input.value = "";
+    for (const facet of facets.values()) facet.restore(null);
+    filterRuns();
+  });
   form.addEventListener("submit", event => event.preventDefault());
   window.addEventListener("hashchange", showLinkedRun);
   sortRuns();
