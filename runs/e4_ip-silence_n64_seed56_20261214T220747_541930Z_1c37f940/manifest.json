@@ -1,0 +1,144 @@
+{
+  "created_utc": "2026-12-14T22:07:47.555860+00:00",
+  "python": "3.12.14 (main, Sep  1 2026, 14:16:52) [Clang 22.1.3 ]",
+  "platform": "Linux-6.18.40.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "git_commit": "59d7dad4deb1671843292aaced900cf259041f19",
+  "source_sha256": {
+    "__init__.py": "34b450f7f2bf78d75b220a262a9a382767123c3b88eae6262d6a404e3395362b",
+    "__main__.py": "b0f4ce58a821953d216290ebd589dcf81fece444170f7b9c8be1034091a2ccff",
+    "analysis.py": "b3d4841221188a3784097a5b054b52412a9c706bd247a6bd65e6647bcca00276",
+    "api_backend.py": "d688ecad84e594dcaf5bfffbf1c1e359c20777f361d16e92464e26b7641eae56",
+    "backends.py": "96183aab338f1d4d82bb752f966c4db9c8d26569392c2bb80178679403561d44",
+    "config.py": "12e7650ed21124772b60180bead36f921cd99fa7c1ae840800f93c7e0f54aaca",
+    "core.py": "ea6bf373d8a8e71a6bcfb37bca66273d3473d30dad4b2ee61031fe5a45612955",
+    "diagnostics.py": "96a12d35fa9137a16ce7aa60d68e7da259eb56df0e897ab8129a6a9a45d7108b",
+    "experiment.py": "4753ba63f3d86b384eba91db4d7e5514fda554052f5f99d8a05aab7251bac0f9",
+    "legacy.py": "4abb1a367abe7d23c80336c0c1bd9385178a0362d01d6914c3211a64e84e29d3",
+    "logging.py": "6fa496dc20064c12a11444d75f903521313f6a2b720ed320f11826634f49c239",
+    "plotting.py": "673d46bdb13b2b0e8a732a5b84c0d19ba34570fac9603a3038f45d12285a3dbb",
+    "prompts.py": "fd08c9beea3829c2c297b8fe7f491f1b3d2f070feb9e16fd95945323e4e3ee85",
+    "protocols.py": "bc1fd7867aedabb6c02fe3ad380ee1d2422008e47da01fbab5bed8a9edb24e90",
+    "python_tool.py": "aec0ceba9659141ce602f71f8d07b0f6cb5e8a2df0db5f30d0f14cc96c522a31",
+    "visualization.py": "074d0afad750d25d8d5c8dcdcd07de0ed8491fb8982440ad038d0930f2107caf"
+  },
+  "schema_version": 2,
+  "mode": "episode",
+  "protocol": "specialized",
+  "implementation": "ip_silence",
+  "n": 64,
+  "function": "ip",
+  "channel": "silence",
+  "explanation": "prose",
+  "config": {
+    "protocol": "specialized",
+    "n": 64,
+    "experiment": "episode",
+    "alice": {
+      "backend": "api",
+      "model": "deepseek-flash",
+      "reasoning_effort": null,
+      "timeout_seconds": null,
+      "allow_python": true,
+      "api_base_url": "https://api.deepseek.com",
+      "api_key_env": "E4_DEEPSEEK_API_KEY",
+      "api_provider": null,
+      "api_json_mode": true
+    },
+    "bob": {
+      "backend": "api",
+      "model": "deepseek-flash",
+      "reasoning_effort": null,
+      "timeout_seconds": null,
+      "allow_python": true,
+      "api_base_url": "https://api.deepseek.com",
+      "api_key_env": "E4_DEEPSEEK_API_KEY",
+      "api_provider": null,
+      "api_json_mode": true
+    },
+    "task": "ip",
+    "channel": "silence",
+    "explanation": "prose",
+    "input_format": "bits",
+    "sampling": "uniform",
+    "case_limit": 100,
+    "case": null,
+    "seed": 56,
+    "repeats": 1,
+    "round_limit": null,
+    "output_dir": "runs",
+    "codex_executable": "codex",
+    "fsync": true,
+    "jobs": 5,
+    "self_check": false,
+    "explain_deviations": true,
+    "record_calculations": false,
+    "track_bob_accumulator": false,
+    "allow_bob_accumulator_correction": false,
+    "track_alice_second_pass": false,
+    "track_alice_accumulator": false,
+    "universal_prompt": true,
+    "api_max_in_flight": 10,
+    "case_indices": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "pairs": [
+    [
+      "0000001011110001011011010011110110001111010011000010100111100111",
+      "1101100100101011000001110000001111110111010001100111101011001001"
+    ],
+    [
+      "0100110100010111100101010001111010000101111101011010010011010001",
+      "1010011100110001101110110011011001111001010000101000111110011000"
+    ],
+    [
+      "1110111001010011111010111011011111111101000101010100100011010011",
+      "1000101011110000000111111000001011000100100001010101111010110101"
+    ],
+    [
+      "0001100000110001101100111001010100111011000111101010001001001101",
+      "1011010100010011111101100001010101101011101010100010111100110001"
+    ],
+    [
+      "0101011001011101000011010110101100010001010101001001111100010000",
+      "1001111001000011011010011101110101011111111010111000010110111000"
+    ]
+  ],
+  "protocol_source": "https://eccc.weizmann.ac.il/report/2026/112/download/",
+  "protocol_bound": "ceil(n/2) + 2",
+  "max_rounds": 34,
+  "tool_policy": {
+    "Alice": {
+      "allowed_tools": [
+        "local_python.python"
+      ],
+      "web_search": "disabled",
+      "command_network_access": false,
+      "shell": false,
+      "apps": false,
+      "plugins": false,
+      "python_isolation": "bubblewrap --unshare-all; fresh filesystem; no host /home"
+    },
+    "Bob": {
+      "allowed_tools": [
+        "local_python.python"
+      ],
+      "web_search": "disabled",
+      "command_network_access": false,
+      "shell": false,
+      "apps": false,
+      "plugins": false,
+      "python_isolation": "bubblewrap --unshare-all; fresh filesystem; no host /home"
+    }
+  },
+  "python_preflight": {
+    "python_ok": true,
+    "network_errno": 101,
+    "host_home_visible": false,
+    "cwd": "/work"
+  }
+}
