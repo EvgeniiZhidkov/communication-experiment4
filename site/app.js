@@ -9,7 +9,7 @@ const missing = document.getElementById("run-missing");
 const extra = document.getElementById("extra-filters");
 const facets = new Map();
 const collator = new Intl.Collator("ru", { numeric: true, sensitivity: "base" });
-const storageKey = "e4-filters:" + window.location.pathname;
+const storageKey = "e4-filters:" + window.location.pathname.replace(/index\.html$/, "");
 
 const runs = Array.from(body.querySelectorAll("tr[id]"), row => {
   const values = Object.fromEntries(headers.map(header => [
@@ -21,7 +21,7 @@ const runs = Array.from(body.querySelectorAll("tr[id]"), row => {
   const date = row.dataset.date;
   const text = [
     row.cells[0].textContent, values.experiment, values.channel, ...models, ...requestedModels, ...statuses,
-    `n=${values.length} seed ${values.seed}`, date, row.querySelector("time").textContent,
+    `n=${values.length}`, date, row.querySelector("time").textContent,
   ].join(" ").toLowerCase();
   const fields = { experiment: [values.experiment.split(" · ")[0]], scenario: [values.scenario], channel: [values.channel], length: [values.length],
     model: models, status: statuses };
@@ -193,6 +193,13 @@ function showLinkedRun() {
 }
 
 if (runs.length) {
+  body.addEventListener("click", event => {
+    if (event.defaultPrevented || event.target.closest("a") || !window.getSelection().isCollapsed) return;
+    const link = event.target.closest("tr")?.querySelector(".scenario");
+    if (!link) return;
+    if (event.ctrlKey || event.metaKey || event.shiftKey) window.open(link.href, "_blank", "noopener");
+    else link.click();
+  });
   form.querySelectorAll(".facet").forEach(createFacet);
   for (const header of headers) {
     const button = document.createElement("button");
@@ -222,99 +229,4 @@ if (runs.length) {
   sortRuns();
   filterRuns();
   showLinkedRun();
-}
-
-const preview = document.getElementById("run-preview");
-if (typeof preview?.showModal === "function") {
-  const title = document.getElementById("preview-title");
-  const runLabel = document.getElementById("preview-run");
-  const plotPane = document.getElementById("plot-pane");
-  const promptPane = document.getElementById("prompt-pane");
-  const viewport = document.getElementById("plot-viewport");
-  const status = document.getElementById("plot-status");
-  const scale = document.getElementById("plot-scale");
-  const download = document.getElementById("plot-download");
-  const role = document.getElementById("prompt-role");
-  const context = document.getElementById("prompt-context");
-  const promptText = document.getElementById("prompt-text");
-  const image = new Image();
-  image.alt = "График результатов прогона";
-  image.hidden = true;
-  viewport.append(image);
-  let trigger;
-  let promptEntries = [];
-
-  for (const link of body.querySelectorAll("a[data-preview]")) {
-    link.setAttribute("aria-haspopup", "dialog");
-  }
-
-  function showPlot(link) {
-    download.href = link.href;
-    viewport.classList.remove("plot-zoomed");
-    scale.textContent = "Увеличить";
-    scale.hidden = true;
-    image.hidden = true;
-    status.textContent = "Загружаю график…";
-    status.hidden = false;
-    image.src = link.href;
-  }
-
-  function showPrompt() {
-    const entry = promptEntries[role.selectedIndex];
-    context.textContent = "Первое сохранённое сообщение · " + entry.dataset.context;
-    promptText.textContent = entry.textContent;
-    promptText.scrollTop = 0;
-  }
-  role.addEventListener("change", showPrompt);
-
-  body.addEventListener("click", event => {
-    const link = event.target.closest("a[data-preview]");
-    if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    trigger = link;
-    const row = link.closest("tr");
-    const isPlot = link.dataset.preview === "plot";
-    title.textContent = isPlot ? "График прогона" : "Промпт прогона";
-    runLabel.textContent = row.dataset.runLabel;
-    preview.classList.toggle("prompt-preview", !isPlot);
-    plotPane.hidden = !isPlot;
-    promptPane.hidden = isPlot;
-    if (isPlot) {
-      showPlot(link);
-    } else {
-      const source = row.querySelector(".prompt-data");
-      promptEntries = Array.from(source.content.children);
-      role.replaceChildren(...promptEntries.map(entry => new Option(entry.dataset.role)));
-      showPrompt();
-    }
-    preview.showModal();
-    if (isPlot) viewport.scrollTo(0, 0);
-    else promptText.scrollTop = 0;
-  });
-
-  image.addEventListener("load", () => {
-    if (!preview.open || plotPane.hidden) return;
-    status.hidden = true;
-    image.hidden = false;
-    scale.hidden = false;
-  });
-
-  image.addEventListener("error", () => {
-    if (preview.open && !plotPane.hidden) status.textContent = "Не удалось загрузить график.";
-  });
-
-  scale.addEventListener("click", () => {
-    const zoomed = viewport.classList.toggle("plot-zoomed");
-    scale.textContent = zoomed ? "По ширине" : "Увеличить";
-    viewport.scrollTo(0, 0);
-  });
-
-  preview.addEventListener("click", event => {
-    if (event.target === preview) preview.close();
-  });
-
-  preview.addEventListener("close", () => {
-    image.removeAttribute("src");
-    trigger?.focus({ preventScroll: true });
-  });
 }

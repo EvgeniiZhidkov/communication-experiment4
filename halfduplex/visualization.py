@@ -305,6 +305,7 @@ def export_protocols(log_path: str | Path, *, output_dir: str | Path | None = No
                      formats: tuple[str, ...] = ("svg", "pdf", "png"), episode: int | None = None,
                      rounds_per_page: int = 20, dpi: int = 300,
                      results_url: str | None = None,
+                     results_label: str = "К прогонам",
                      report_path: str | Path | None = None,
                      model_labels: dict[str, str] | None = None) -> ProtocolExport:
     """Write a self-contained viewer plus actual/reference figures for each episode.
@@ -375,7 +376,7 @@ def export_protocols(log_path: str | Path, *, output_dir: str | Path | None = No
     results_link = ""
     if results_url:
         results_link = (f'<nav class="results-nav" aria-label="Навигация">'
-                        f'<a class="results-link" href="{escape(results_url)}">← К прогонам</a></nav>')
+                        f'<a class="results-link" href="{escape(results_url)}">← {escape(results_label)}</a></nav>')
     html = template.read_text(encoding="utf-8").replace("__RESULTS_LINK__", results_link)
     html_path = directory / "index.html"
     html_path.write_text(html.replace("__PROTOCOL_DATA__", payload), encoding="utf-8")

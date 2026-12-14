@@ -1,34 +1,9 @@
-<!doctype html>
-<html lang="ru">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Прогоны эксперимента E4 и разбор полудуплексных протоколов по раундам.">
-  <meta name="theme-color" content="#f3f7f8">
-  <title>E4 · Исполнение полудуплексных протоколов</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="app.js" defer></script>
-</head>
-<body>
-  <a class="skip-link" href="#results">Перейти к прогонам</a>
-  <header class="site-header">
-    <nav class="wrap topbar" aria-label="Навигация">
-      <div class="nav-links">
-        <a href="#results">Прогоны</a>
-        <a href="#method">Метрики</a>
-        <a href="project.html#e4">Эксперимент</a>
-        <a href="https://github.com/EvgeniiZhidkov/communication-experiment4">GitHub</a>
-      </div>
-    </nav>
-  </header>
-
-  <main id="top" class="wrap">
     <section id="results" aria-labelledby="results-title">
       <h1 id="results-title">Прогоны</h1>
       <form class="run-filters" id="run-filters" aria-label="Фильтры прогонов" hidden>
         <div class="filter-fields">
           <label class="filter-search">Поиск
-            <input name="search" type="search" placeholder="Модель, seed, дата" autocomplete="off">
+            <input name="search" type="search" placeholder="Модель, сценарий, дата" autocomplete="off">
           </label>
           <div class="filter-field">Эксперимент
             <details class="facet" data-field="experiment" name="run-options">
@@ -91,13 +66,11 @@
               <th scope="col" data-sort="length" data-number>n</th>
               <th scope="col" data-sort="channel">Канал</th>
               <th scope="col" data-sort="model">Модель</th>
-              <th scope="col" data-sort="seed" data-number>Seed</th>
               <th scope="col" data-sort="time" data-number aria-sort="descending">Время (МСК)</th>
               <th scope="col" data-sort="answers" data-number>Оба ответа</th>
               <th scope="col" data-sort="execution" data-number>Точное исполнение</th>
               <th scope="col" data-sort="rounds" data-number>Средние раунды</th>
               <th scope="col" data-sort="status">Статус</th>
-              <th scope="col">Файлы</th>
             </tr>
           </thead>
           <tbody id="run-rows">
@@ -107,48 +80,3 @@
       </div>
       <p class="run-notice" id="run-empty" hidden>По этим фильтрам прогонов нет.</p>
     </section>
-
-    <section id="method" aria-labelledby="method-title">
-      <h2 id="method-title">Метрики</h2>
-      <dl class="definitions">
-        <div><dt>Оба ответа верны</dt><dd>Алиса и Боб выдали правильный итоговый бит.</dd></div>
-        <div><dt>Точное исполнение</dt><dd>Все ходы и ответы совпали с программным эталоном.</dd></div>
-        <div><dt>Раунды</dt><dd>Считаются раунды связи. Итоговые ответы выдаются локально.</dd></div>
-      </dl>
-      <div class="method-links">
-        <a href="project.html#e4">Постановка эксперимента</a>
-        <a href="https://github.com/EvgeniiZhidkov/communication-experiment4/blob/main/reproduction.ipynb">Ноутбук</a>
-      </div>
-    </section>
-  </main>
-
-  <dialog class="run-preview" id="run-preview" aria-labelledby="preview-title" aria-describedby="preview-run">
-    <header class="preview-header">
-      <div>
-        <h2 id="preview-title"></h2>
-        <p id="preview-run"></p>
-      </div>
-      <form method="dialog">
-        <button type="submit" autofocus>Закрыть</button>
-      </form>
-    </header>
-    <div class="preview-pane" id="plot-pane" hidden>
-      <div class="plot-viewport" id="plot-viewport" role="region" aria-label="Изображение графика" tabindex="0">
-        <p class="plot-status" id="plot-status" role="status"></p>
-      </div>
-      <div class="plot-actions">
-        <button id="plot-scale" type="button" aria-controls="plot-viewport" hidden>Увеличить</button>
-        <a id="plot-download" download>Скачать PNG</a>
-      </div>
-    </div>
-    <div class="preview-pane" id="prompt-pane" hidden>
-      <div class="prompt-tools">
-        <label for="prompt-role">Участник</label>
-        <select id="prompt-role"></select>
-        <p id="prompt-context"></p>
-      </div>
-      <pre class="prompt-text" id="prompt-text" aria-label="Первое сохранённое сообщение модели" tabindex="0"></pre>
-    </div>
-  </dialog>
-</body>
-</html>
