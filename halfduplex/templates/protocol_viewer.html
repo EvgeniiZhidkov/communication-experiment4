@@ -280,6 +280,11 @@ for(const [id,direction] of [["previous",-1],["next",1]])$(id).addEventListener(
 updateDiagramLayout();
 updateDiagramScale();
 refreshList();
+const linkedGame = Number(new URLSearchParams(location.search).get("game"));
+if (linkedGame && visible.some(e => e.number === linkedGame)) {
+  $("episode").value = String(linkedGame);
+  chooseEpisode();
+}
 </script>
 </body>
 </html>

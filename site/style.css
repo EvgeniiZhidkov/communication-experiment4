@@ -433,3 +433,22 @@ main { padding-block: 2rem 3.5rem; }
   main { padding-block-start: 1.35rem; }
   #results-title { margin-block-end: .85rem; }
 }
+
+.errors details { border-bottom: 1px solid var(--line); }
+.errors summary { color: var(--accent); cursor: pointer; font-weight: 600; padding-block: .8rem; }
+.errors p, .sample p + p { margin-block: .6rem; }
+.errors p { color: var(--muted); font-size: .9rem; }
+.errors ul { list-style: none; padding: 0; }
+.errors li {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 2.4fr;
+  gap: .3rem .8rem;
+  padding-block: .65rem;
+  border-top: 1px solid var(--line);
+  font-size: .9rem;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 38rem) {
+  .errors li { grid-template-columns: auto 1fr; }
+  .errors li span:last-child { grid-column: 1 / -1; }
+}

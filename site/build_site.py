@@ -1,7 +1,7 @@
 """Build the E4 dashboard and protocol viewers from the experiment archive."""
 import argparse
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from hashlib import sha256
 from html import escape
@@ -33,6 +33,8 @@ OLD_LINKS = {
 sys.path.insert(0, str(ROOT))
 
 from halfduplex import analyze_run, export_protocols
+from halfduplex.diagnostics import breakdown
+from diagnostic_views import combine, render_errors, render_series
 
 
 @dataclass
@@ -43,6 +45,9 @@ class Run:
     summary: dict
     started: datetime
     plot: Path | None
+    diagnostics: dict | None = None
+    model_labels: dict = field(default_factory=MODEL_LABELS.copy)
+    series: tuple | None = None
 
     @property
     def slug(self):
@@ -100,9 +105,9 @@ def collect_runs(root):
     return sorted(runs, key=lambda run: (run.started, run.slug), reverse=True)
 
 
-def write_viewer(journal, target, back, report):
+def write_viewer(journal, target, back, report, labels):
     export_protocols(journal, output_dir=target, formats=("svg",), results_url=back, report_path=report,
-                     model_labels=MODEL_LABELS, results_label="К прогону")
+                     model_labels=labels, results_label="К прогону")
 
 
 def publish_run(output, run):
@@ -112,6 +117,9 @@ def publish_run(output, run):
     shutil.copyfile(run.journal, target / "journal.jsonl")
     (target / "summary.json").write_text(json.dumps(run.summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     available = []
+    if run.diagnostics:
+        (target / "errors.json").write_text(json.dumps(run.diagnostics, ensure_ascii=False, indent=2), encoding="utf-8")
+        available.append("errors.json")
     for name in PUBLIC_FILES:
         source = run.journal.with_name(name)
         if source.is_file() and source.stat().st_size:
@@ -163,7 +171,8 @@ def page(title, content, *, root="", script="", current=""):
 
 def render_files(available):
     downloads = [("journal.jsonl", "Журнал JSONL"), ("summary.json", "Сводка JSON")]
-    for name, label in (("calculations.jsonl", "Расчёты"), ("deviation_explanations.jsonl", "Разбор ошибок")):
+    for name, label in (("errors.json", "Ошибки по играм"), ("calculations.jsonl", "Расчёты"),
+                        ("deviation_explanations.jsonl", "Объяснения моделей")):
         if name in available:
             downloads.append((name, label))
     return "".join(f'<a href="{name}" download>{label}</a>' for name, label in downloads)
@@ -183,7 +192,9 @@ def publish_prompts(run, output):
     entries, plain = [], []
     for prompt in prompts:
         role = PLAYER_LABELS[prompt["role"]]
-        context = f'Пара {prompt["case"]} · повтор {prompt["repeat"]} · раунд {prompt["round"]}'
+        indices = run.header.get("config", {}).get("case_indices")
+        case = indices[prompt["case"] - 1] if indices else prompt["case"]
+        context = f'Пара {case} · повтор {prompt["repeat"]} · раунд {prompt["round"]}'
         prompt_text = prompt["text"]
         entries.append(f'<div data-role="{role}" data-context="{escape(context)}">{escape(prompt_text)}</div>')
         plain.append(f"{role} — {context}\n\n{prompt_text}")
@@ -206,7 +217,7 @@ def publish_detail_and_row(run, url, available, output):
             if model := player.get("model") or player.get("backend"):
                 models[name] = model
     requested_models = list(dict.fromkeys(models.values()))
-    models = {role: MODEL_LABELS.get(model, model) for role, model in models.items()}
+    models = {role: run.model_labels.get(model, model) for role, model in models.items()}
     model_names = list(dict.fromkeys(models.values()))
     if len(model_names) > 1:
         model_cell = "".join(f'<span><small>{role}</small> {escape(model)}</span>' for role, model in models.items())
@@ -258,7 +269,11 @@ def publish_detail_and_row(run, url, available, output):
                        ("Режим", "Отдельные ходы" if run.header.get("mode") == "step" else "Полный обмен"),
                        ("Seed", seed if seed is not None else "—")])
     if selected := settings.get("case_indices"):
-        parameters.append(("Пары из выборки", ", ".join(map(str, selected))))
+        selection = (f"{selected[0]}–{selected[-1]}" if len(selected) > 1 and
+                     list(selected) == list(range(selected[0], selected[-1] + 1)) else ", ".join(map(str, selected)))
+        parameters.append(("Пары из выборки", selection))
+    if all((settings.get(role) or {}).get("api_json_mode") for role in ("alice", "bob")):
+        parameters.append(("Формат API", "JSON для обоих участников"))
     if settings.get("repeats"):
         parameters.append(("Повторов на пару", settings["repeats"]))
     root = "../" * (1 + len(run.folder.parts))
@@ -267,7 +282,7 @@ def publish_detail_and_row(run, url, available, output):
         scenario=escape(scenario), length=length, date=started.strftime("%d.%m.%Y %H:%M"),
         status=escape(" · ".join(value for _, value in statuses)), scores=definitions(scores),
         actions="".join(actions), parameters=definitions(parameters), files=render_files(available),
-        prompts=prompt_data)
+        errors=render_errors(run.diagnostics), series=render_series(run, root), prompts=prompt_data)
     (output / "runs" / run.folder / "index.html").write_text(
         page(run_label, detail, root=root, script="preview.js"), encoding="utf-8")
     return f'''<tr id="{escape(run.slug)}" data-models="{model_data}" data-date="{started.date()}"
@@ -299,7 +314,19 @@ def old_redirect(output, slug, url):
 def build(output):
     output.mkdir(parents=True, exist_ok=True)
     rows, viewers = [], []
-    for run in collect_runs(RUNS):
+    runs = collect_runs(RUNS)
+    by_slug = {run.slug: run for run in runs}
+    for run in runs:
+        run.diagnostics = breakdown(run.journal, run.summary)
+    for group in json.loads((SITE / "series.json").read_text(encoding="utf-8")):
+        members = [by_slug[slug] for slug in group["runs"] if slug in by_slug]
+        for member in members:
+            member.model_labels.update(group["model_labels"])
+        if len(members) == len(group["runs"]):
+            totals = combine(members)
+            for member in members:
+                member.series = (totals, members, group["note"])
+    for run in runs:
         url, available = publish_run(output, run)
         rows.append(publish_detail_and_row(run, url, available, output))
         if run.has_viewer:
@@ -309,7 +336,7 @@ def build(output):
             players = settings.get("alice"), settings.get("bob")
             api_run = any(isinstance(player, dict) and player.get("backend") == "api" for player in players)
             report = run.journal.with_name("report.jsonl") if api_run and "report.jsonl" in available else None
-            viewers.append((run.journal, target, back, report))
+            viewers.append((run.journal, target, back, report, run.model_labels))
             if alias := OLD_LINKS.get(run.slug):
                 old_redirect(output, alias, url)
 
