@@ -20,10 +20,10 @@ const runs = Array.from(body.querySelectorAll("tr[id]"), row => {
   const statuses = Array.from(row.querySelectorAll("[data-status]"), item => item.dataset.status);
   const date = row.dataset.date;
   const text = [
-    row.cells[0].textContent, values.experiment, values.channel, ...models, ...requestedModels, ...statuses,
+    row.cells[0].textContent, values.channel, ...models, ...requestedModels, ...statuses,
     `n=${values.length}`, date, row.querySelector("time").textContent,
   ].join(" ").toLowerCase();
-  const fields = { experiment: [values.experiment.split(" · ")[0]], scenario: [values.scenario], channel: [values.channel], length: [values.length],
+  const fields = { scenario: [values.scenario], channel: [values.channel], length: [values.length],
     model: models, status: statuses };
   return { row, values, date, fields, text };
 });
@@ -39,29 +39,25 @@ function createFacet(control) {
   const list = control.querySelector(".facet-options");
   const values = [...new Set(runs.flatMap(run => run.fields[name]).filter(Boolean))].sort(collator.compare);
 
-  // With one experiment, keep a deliberate E4 choice distinct from an unrestricted archive.
-  const singleExperiment = name === "experiment" && values.length === 1;
-
   function option(title, index) {
     const label = document.createElement("label");
     const input = document.createElement("input");
-    input.type = singleExperiment ? "radio" : "checkbox";
-    if (singleExperiment) input.name = name;
+    input.type = "checkbox";
     input.value = values[index] ?? "";
-    input.defaultChecked = !singleExperiment || index === undefined;
+    input.defaultChecked = true;
     label.append(input, title);
     list.append(label);
     return input;
   }
 
-  const all = option(singleExperiment ? allLabel : "Выбрать всё");
+  const all = option("Выбрать всё");
   const items = values.map(option);
   let selected = null;
 
   function sync() {
     const checked = values.filter((_, i) => items[i].checked);
-    all.checked = singleExperiment ? !checked.length : checked.length === values.length;
-    all.indeterminate = !singleExperiment && !all.checked && checked.length > 0;
+    all.checked = checked.length === values.length;
+    all.indeterminate = !all.checked && checked.length > 0;
     selected = all.checked ? null : new Set(checked);
     const text = all.checked ? allLabel : checked.length === 1 ? checked[0] : `Выбрано ${checked.length}`;
     summary.textContent = text;
@@ -71,7 +67,7 @@ function createFacet(control) {
   }
 
   list.addEventListener("input", event => {
-    if (!singleExperiment && event.target === all) {
+    if (event.target === all) {
       for (const item of items) item.checked = all.checked;
     }
     sync();
@@ -89,7 +85,7 @@ function createFacet(control) {
     restore(saved) {
       const choices = typeof saved === "string" && saved ? [saved] : saved;
       const valid = Array.isArray(choices) && (!choices.length || values.some(value => choices.includes(value)));
-      items.forEach((item, i) => { item.checked = valid ? choices.includes(values[i]) : !singleExperiment; });
+      items.forEach((item, i) => { item.checked = !valid || choices.includes(values[i]); });
       sync();
     },
   });
@@ -105,7 +101,7 @@ function restoreState() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(storageKey));
     if (!saved) return;
-    for (const input of form.querySelectorAll("input[name]:not([type=radio])")) {
+    for (const input of form.querySelectorAll("input[name]")) {
       input.value = saved.filters?.[input.name] || "";
     }
     for (const [name, facet] of facets) facet.restore(saved.filters?.[name]);
@@ -178,7 +174,11 @@ function showLinkedRun() {
   } catch {
     // Treat a malformed fragment as an unknown run.
   }
-  if (!hash || ["top", "results", "method"].includes(hash)) return;
+  if (["description", "method", "e4"].includes(hash)) {
+    document.getElementById("description").open = true;
+    return;
+  }
+  if (!hash || ["top", "results"].includes(hash)) return;
   const run = runs.find(({ row }) => row.id === hash || row.dataset.alias === hash);
   if (!run) {
     missing.hidden = false;
@@ -220,7 +220,7 @@ if (runs.length) {
   form.addEventListener("input", filterRuns);
   form.addEventListener("reset", event => {
     event.preventDefault();
-    for (const input of form.querySelectorAll("input[name]:not([type=radio])")) input.value = "";
+    for (const input of form.querySelectorAll("input[name]")) input.value = "";
     for (const facet of facets.values()) facet.restore(null);
     filterRuns();
   });

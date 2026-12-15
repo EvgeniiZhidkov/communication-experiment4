@@ -142,8 +142,8 @@ __RESULTS_LINK__
 <main>
   <div class="summary">
     <div class="stat"><b id="total"></b><span>игр в исходном журнале</span></div>
-    <div class="stat"><b id="accuracy"></b><span>оба ответа верны</span></div>
-    <div class="stat"><b id="exact"></b><span>точное исполнение</span></div>
+    <div class="stat"><b id="accuracy"></b><span>Консистентность</span></div>
+    <div class="stat"><b id="exact"></b><span>Согласованность с протоколом</span></div>
     <div class="stat"><b id="rounds"></b><span>среднее число раундов</span></div>
   </div>
   <div class="notice" id="incomplete" hidden>Прогон не завершён. Показаны только эпизоды, которые успели сохраниться.</div>
@@ -221,7 +221,7 @@ function chooseEpisode() {
   const count=Math.max(current.actual.pages.length,current.reference.pages.length);
   for(let i=0;i<count;i++)$("page").append(option(i,`${i+1} / ${count}`));
   $("case-label").textContent=`Игра #${current.number} · f(x,y)=${current.truth}`;
-  for(const [id,good,yes,no] of [["answer-badge",current.joint_correct,"Оба ответа верны","Ошибка ответа / завершения"],["exact-badge",current.exact,"Точное исполнение","Есть отклонения"]]) {
+  for(const [id,good,yes,no] of [["answer-badge",current.joint_correct,"Консистентность","Ошибка ответа / завершения"],["exact-badge",current.exact,"Согласованность с протоколом","Есть отклонения"]]) {
     $(id).textContent=good?yes:no;$(id).className="badge"+(good?"":" bad");
   }
   $("actual-status").textContent=`${current.actual.rows.length} раундов · ${current.actual.status}`;

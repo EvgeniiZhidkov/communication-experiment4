@@ -4,20 +4,6 @@ from html import escape
 import json
 from urllib.parse import quote
 
-REASONS = {
-    "trailing_content": "Лишний текст после JSON",
-    "missing_action": "Нет поля action",
-    "invalid_action": "Недопустимое значение action",
-    "unavailable_tool": "Недоступный инструмент",
-    "invalid_json": "Некорректный JSON",
-    "invalid_format": "Неверный формат ответа",
-    "wrong_action": "Неверный ход",
-    "wrong_answer": "Неверный ответ",
-    "wrong_phase": "Неверный момент ответа",
-    "invalid_history": "Некорректная история",
-}
-
-
 def combine(runs):
     seen, pairs = set(), set()
     counts = Counter()
@@ -58,36 +44,10 @@ def render_series(run, root):
             links.append(f'<strong>{label}</strong>')
         else:
             links.append(f'<a href="{root}runs/{quote(item.folder.as_posix())}/index.html">{label}</a>')
-    return f"""<section class="sample">
-      <h2>Вся выборка · {total} пар</h2>
-      <p>Оба ответа верны в {totals['joint_accuracy']} из {total} игр, точное исполнение — в {totals['exact_execution']} из {total}.
-      Первые ошибки по типу — формат и инструменты ({totals.get('format', 0)}), исполнение ({totals.get('execution', 0)}).</p>
+    return f"""<aside class="sample" aria-label="Пояснение к выборке">
+      <h2>Пояснение к выборке</h2>
+      <p>В двух прогонах проверено {total} пар. Консистентность — {totals['joint_accuracy']} из {total},
+      согласованность с протоколом — {totals['exact_execution']} из {total}.</p>
+      <p>{escape(note)}</p>
       <p>{' · '.join(links)}</p>
-      <p class="subtitle">{escape(note)}</p>
-    </section>"""
-
-
-def render_errors(report):
-    if not report or not report["first_errors"]:
-        return ""
-    rows = []
-    for category, label in (("format", "Формат и инструменты"), ("execution", "Исполнение"), ("other", "Прочее")):
-        items = [e for e in report["first_errors"] if e["category"] == category]
-        if not items:
-            continue
-        reasons = Counter(REASONS.get(e["reason"], e["reason"]) for e in items)
-        details = " · ".join(f"{escape(name)} — {number}" for name, number in reasons.most_common())
-        entries = []
-        for e in sorted(items, key=lambda x: (x["case"] or x["game"], x["repeat"])):
-            role = "Алиса" if e["role"] == "Alice" else "Боб"
-            text = escape(REASONS.get(e["reason"], e["reason"]))
-            if e["actual"]:
-                text += f' · {escape(e["actual"])} вместо {escape(e["expected"] or "—")}'
-            case = f'Пара {e["case"]}' if e["case"] else f'Игра {e["game"]}'
-            if e["repeat"] > 1:
-                case += f' · повтор {e["repeat"]}'
-            entries.append(f'<li><a href="rounds/index.html?game={e["game"]}">{case}</a>'
-                           f'<span>{role} · раунд {e["round"]}</span><span>{text}</span></li>')
-        rows.append(f'<details><summary>{label} · {len(items)} из {report["total"]}</summary>'
-                    f'<p>{details}</p><ul>{"".join(entries)}</ul></details>')
-    return '<section class="errors"><h2>Первая ошибка в каждой игре</h2>' + "".join(rows) + '</section>'
+    </aside>"""

@@ -26,15 +26,26 @@ MODEL_LABELS = {
     "deepseek-flash": "DeepSeek-V4.1-Flash-1017",
     "deepseek-v4.1-flash-1017": "DeepSeek-V4.1-Flash-1017",
 }
+EXPERIMENTS = {
+    "E1": ("e1.html", "Поиск протокола с нуля",
+           "Алиса и Боб получают свои строки, определение функции IP или DISJ и правила канала. "
+           "Проверяем, смогут ли они без готовой стратегии договориться о способе вычисления "
+           "и получить правильный ответ в пределах заданного числа раундов."),
+    "E2": ("e2.html", "Сокращение готового протокола",
+           "Модель получает проверенный протокол и его стоимость в раундах. "
+           "Проверяем, может ли она сократить число раундов в худшем случае, "
+           "сохранив функцию, канал и правильность ответов обоих участников."),
+    "E4": ("index.html", "Исполнение полудуплексных протоколов", None),
+}
 OLD_LINKS = {
     "e4_ip-silence_n4_seed42_20261117T152217_079029Z_7144d9f1": "ip-n4",
     "e4_eq-silence_n4_seed42_20261117T163132_834171Z_ab15fbd6": "eq-n4",
 }
 sys.path.insert(0, str(ROOT))
 
-from halfduplex import analyze_run, export_protocols
+from halfduplex import analyze_run, export_protocols, plot_results
 from halfduplex.diagnostics import breakdown
-from diagnostic_views import combine, render_errors, render_series
+from diagnostic_views import combine, render_series
 
 
 @dataclass
@@ -48,6 +59,10 @@ class Run:
     diagnostics: dict | None = None
     model_labels: dict = field(default_factory=MODEL_LABELS.copy)
     series: tuple | None = None
+
+    @property
+    def code(self):
+        return (self.header.get("experiment") or "E4").split(" · ")[0].upper()
 
     @property
     def slug(self):
@@ -126,7 +141,10 @@ def publish_run(output, run):
             shutil.copyfile(source, target / name)
             available.append(name)
     if run.plot:
-        shutil.copyfile(run.plot, target / "plots.png")
+        from matplotlib import pyplot as plt
+        report = target / "report.jsonl" if "report.jsonl" in available else None
+        fig = plot_results(run.journal, save_path=target / "plots.png", report_path=report)
+        plt.close(fig)
     return quote(relative.as_posix(), safe="/") + "/", available
 
 
@@ -161,11 +179,13 @@ def page(title, content, *, root="", script="", current=""):
 
     layout = Template((SITE / "layout.html").read_text(encoding="utf-8"))
     active = ' aria-current="page"'
+    navigation = "".join(
+        f'<a href="{root}{filename}"{active if current == code else ""} title="{name}">{code}</a>'
+        for code, (filename, name, _) in EXPERIMENTS.items())
     return layout.substitute(
         title=escape(title), root=root, style=version("style.css"), content=content,
         script=f'<script src="{root}{script}?v={version(script)}" defer></script>' if script else "",
-        archive_current=active if current == "archive" else "",
-        project_current=active if current == "project" else "",
+        navigation=navigation,
     )
 
 
@@ -196,17 +216,20 @@ def publish_prompts(run, output):
         case = indices[prompt["case"] - 1] if indices else prompt["case"]
         context = f'Пара {case} · повтор {prompt["repeat"]} · раунд {prompt["round"]}'
         prompt_text = prompt["text"]
-        entries.append(f'<div data-role="{role}" data-context="{escape(context)}">{escape(prompt_text)}</div>')
+        entries.append(f'<h3>{role}</h3><p class="subtitle">{escape(context)}</p>'
+                       f'<pre tabindex="0" class="prompt-text">{escape(prompt_text)}</pre>')
         plain.append(f"{role} — {context}\n\n{prompt_text}")
     target = output / "runs" / run.folder / "prompts.txt"
     target.write_text("\n\n".join(plain), encoding="utf-8")
-    return '<template class="prompt-data">' + "".join(entries) + "</template>"
+    return ('<details class="disclosure"><summary>Промпт</summary>'
+            '<p>Первое сохранённое сообщение для каждого участника.</p>' + "".join(entries)
+            + '<a href="prompts.txt" download>Скачать TXT</a></details>')
 
 
 def publish_detail_and_row(run, url, available, output):
     prompt_data = publish_prompts(run, output)
     settings = run.header.get("config", run.header)
-    experiment = run.header.get("experiment") or "E4 · Исполнение полудуплексных протоколов"
+    experiment = f"{run.code} · {EXPERIMENTS[run.code][1]}"
     scenario = run.header["function"].upper()
     length = run.header["n"]
     channel = run.header["channel"]
@@ -235,12 +258,19 @@ def publish_detail_and_row(run, url, available, output):
     actions = []
     if run.has_viewer:
         actions.append('<a class="rounds-link" href="rounds/index.html">Раунды</a>')
-    if prompt_data:
-        actions.append('<a href="prompts.txt" data-preview="prompt">Промпт</a>')
-    else:
-        actions.append('<span class="run-note">Промпт не сохранён</span>')
+    if not prompt_data:
+        prompt_data = '<p class="run-note">Промпт не сохранён</p>'
+    plot = ""
     if run.plot:
-        actions.append('<a href="plots.png" data-preview="plot">График PNG</a>')
+        plot = """<details class="disclosure"><summary>График PNG</summary>
+          <div class="plot-viewport" id="plot-viewport" tabindex="0" aria-label="График результатов">
+            <img src="plots.png?v=2" alt="Точность и локальные ошибки участников" loading="lazy">
+          </div>
+          <div class="plot-actions">
+            <button type="button" id="plot-scale" aria-controls="plot-viewport" hidden>Увеличить</button>
+            <a href="plots.png?v=2" download>Скачать PNG</a>
+          </div>
+        </details>"""
 
     started = run.started.astimezone(MOSCOW)
     alias = OLD_LINKS.get(run.slug)
@@ -258,8 +288,8 @@ def publish_detail_and_row(run, url, available, output):
             ("next_action_accuracy", "Правильные ходы"), ("output_accuracy", "Правильные ответы"),
             ("decision_accuracy", "Все решения"))]
     else:
-        scores = [("Оба ответа верны", ratio(run.summary["joint_accuracy"])),
-                  ("Точное исполнение", ratio(run.summary["exact_execution"])), ("Средние раунды", rounds)]
+        scores = [("Консистентность", ratio(run.summary["joint_accuracy"])),
+                  ("Согласованность с протоколом", ratio(run.summary["exact_execution"])), ("Средние раунды", rounds)]
     parameters = [("Эксперимент", experiment)]
     if len(model_names) > 1:
         parameters.extend(models.items())
@@ -278,18 +308,17 @@ def publish_detail_and_row(run, url, available, output):
         parameters.append(("Повторов на пару", settings["repeats"]))
     root = "../" * (1 + len(run.folder.parts))
     detail = Template((SITE / "run.html").read_text(encoding="utf-8")).substitute(
-        label=escape(run_label), archive=f"{root}index.html#{quote(run.slug)}",
+        code=run.code, archive=f"{root}{EXPERIMENTS[run.code][0]}#{quote(run.slug)}",
         scenario=escape(scenario), length=length, date=started.strftime("%d.%m.%Y %H:%M"),
         status=escape(" · ".join(value for _, value in statuses)), scores=definitions(scores),
         actions="".join(actions), parameters=definitions(parameters), files=render_files(available),
-        errors=render_errors(run.diagnostics), series=render_series(run, root), prompts=prompt_data)
+        plot=plot, series=render_series(run, root), prompts=prompt_data)
     (output / "runs" / run.folder / "index.html").write_text(
-        page(run_label, detail, root=root, script="preview.js"), encoding="utf-8")
+        page(run_label, detail, root=root, current=run.code, script="preview.js"), encoding="utf-8")
     return f'''<tr id="{escape(run.slug)}" data-models="{model_data}" data-date="{started.date()}"
       data-requested-models="{requested_model_data}"
       data-run-label="{escape(run_label)}"{alias_attribute}>
       <th scope="row" data-value="{scenario}" tabindex="-1"><a class="scenario" href="{url}index.html" aria-label="Открыть прогон {escape(run_label)}">{scenario}</a>{"".join(notes)}</th>
-      <td class="experiment" data-value="{escape(experiment)}">{escape(experiment)}</td>
       <td class="numeric" data-value="{length}">{length}</td>
       <td class="channel" data-value="{escape(channel)}">{escape(channel)}</td>
       <td class="models" data-value="{escape(" / ".join(model_names))}">{model_cell}</td>
@@ -313,7 +342,8 @@ def old_redirect(output, slug, url):
 
 def build(output):
     output.mkdir(parents=True, exist_ok=True)
-    rows, viewers = [], []
+    rows = {code: [] for code in EXPERIMENTS}
+    viewers = []
     runs = collect_runs(RUNS)
     by_slug = {run.slug: run for run in runs}
     for run in runs:
@@ -328,7 +358,7 @@ def build(output):
                 member.series = (totals, members, group["note"])
     for run in runs:
         url, available = publish_run(output, run)
-        rows.append(publish_detail_and_row(run, url, available, output))
+        rows[run.code].append(publish_detail_and_row(run, url, available, output))
         if run.has_viewer:
             target = output / "runs" / run.folder / "rounds"
             back = "../index.html"
@@ -340,14 +370,21 @@ def build(output):
             if alias := OLD_LINKS.get(run.slug):
                 old_redirect(output, alias, url)
 
-    template = (SITE / "index.html").read_text(encoding="utf-8")
-    archive = template.replace("<!-- RUN_ROWS -->", "\n".join(rows) or
-                               '<tr><td colspan="10">В архиве пока нет прогонов.</td></tr>')
-    (output / "index.html").write_text(
-        page("Прогоны · E4", archive, script="app.js", current="archive"), encoding="utf-8")
-    project = (SITE / "project.html").read_text(encoding="utf-8")
+    template = Template((SITE / "index.html").read_text(encoding="utf-8"))
+    for code, (filename, title, intro) in EXPERIMENTS.items():
+        description = f"<p>{intro}</p>" if intro else (SITE / "project.html").read_text(encoding="utf-8")
+        description += f'<p><a href="specification.html#{code.lower()}">Полная постановка {code}</a></p>'
+        archive = template.substitute(code=code, experiment_title=f"{code} · {title}", description=description)
+        archive = archive.replace("<!-- RUN_ROWS -->", "\n".join(rows[code]) or
+                                  '<tr><td colspan="9">Для этого эксперимента пока нет опубликованных прогонов.</td></tr>')
+        if not rows[code]:
+            archive = archive.replace('id="description"', 'id="description" open')
+        (output / filename).write_text(
+            page(f"{code} · {title}", archive, script="app.js", current=code), encoding="utf-8")
     (output / "project.html").write_text(
-        page("Эксперимент · E4", project, current="project"), encoding="utf-8")
+        '<!doctype html><html lang="ru"><meta charset="utf-8"><title>E4</title>'
+        '<meta http-equiv="refresh" content="0; url=index.html#description">'
+        '<a href="index.html#description">Описание E4</a></html>', encoding="utf-8")
     shutil.copyfile(ROOT / "communication_complexity_final (1).html", output / "specification.html")
     for name in ("style.css", "app.js", "preview.js"):
         shutil.copyfile(SITE / name, output / name)
@@ -358,7 +395,7 @@ def build(output):
             futures = [pool.submit(write_viewer, *viewer) for viewer in viewers]
             for result in futures:
                 result.result()
-    print(f"Готово: {len(rows)} прогонов в {output}")
+    print(f"Готово: {len(runs)} прогонов в {output}")
 
 
 def main():

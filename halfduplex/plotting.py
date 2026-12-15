@@ -9,27 +9,35 @@ from pathlib import Path
 from .analysis import analyze_run
 
 
-def plot_results(log_path: str | Path, *, save_path: str | Path | None = None):
+def plot_results(log_path: str | Path, *, save_path: str | Path | None = None,
+                 report_path: str | Path | None = None):
     try:
         import matplotlib.pyplot as plt
         from matplotlib.ticker import MaxNLocator
     except ImportError as exc:
         raise RuntimeError("Для графиков установите matplotlib в окружении ядра ноутбука.") from exc
-    with Path(log_path).open(encoding="utf-8", errors="surrogateescape") as source, StringIO() as report:
-        summary = analyze_run(source, report)
-        report.seek(0)
+    with (Path(report_path).open(encoding="utf-8") if report_path else StringIO()) as report:
+        if not report_path:
+            with Path(log_path).open(encoding="utf-8", errors="surrogateescape") as source:
+                analyze_run(source, report)
+            report.seek(0)
+        summary = None
         header = json.loads(next(report))
         errors = {"Alice": Counter(), "Bob": Counter()}
         for line in report:
             row = json.loads(line)
-            if row["type"] == "episode":
+            if row["type"] == "summary":
+                summary = row
+            elif row["type"] == "episode":
                 for error in row.get("local_errors", []):
                     errors[error["role"]][error["error"]] += 1
             elif row["type"] == "step" and row.get("error"):
                 errors[row["state"]["role"]][row["error"]] += 1
+    if summary is None:
+        raise ValueError("В отчёте нет сводки результатов.")
     keys = (("Ходы", "next_action_accuracy"), ("Ответы", "output_accuracy"), ("Все решения", "decision_accuracy"))
     if header["mode"] != "step":
-        keys = (("Оба ответа верны", "joint_accuracy"), ("Точное исполнение", "exact_execution"))
+        keys = (("Консистентность", "joint_accuracy"), ("Согласованность\nс протоколом", "exact_execution"))
     fig, (accuracy_ax, errors_ax) = plt.subplots(1, 2, figsize=(11, 4.5), layout="constrained")
     title = f"{header['function'].upper()} · n={header['n']} · {header['mode']} · {header['channel']}"
     if header.get("protocol"):

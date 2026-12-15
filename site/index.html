@@ -1,16 +1,14 @@
     <section id="results" aria-labelledby="results-title">
-      <h1 id="results-title">Прогоны</h1>
+      <h1 id="results-title">$experiment_title</h1>
+      <details class="disclosure overview" id="description">
+        <summary>Описание эксперимента</summary>
+        <div class="project">$description</div>
+      </details>
       <form class="run-filters" id="run-filters" aria-label="Фильтры прогонов" hidden>
         <div class="filter-fields">
           <label class="filter-search">Поиск
             <input name="search" type="search" placeholder="Модель, сценарий, дата" autocomplete="off">
           </label>
-          <div class="filter-field">Эксперимент
-            <details class="facet" data-field="experiment" name="run-options">
-              <summary>Все эксперименты</summary>
-              <div class="facet-options" role="group" aria-label="Эксперимент"></div>
-            </details>
-          </div>
           <div class="filter-field">Сценарий
             <details class="facet" data-field="scenario" name="run-options">
               <summary>Все сценарии</summary>
@@ -58,17 +56,16 @@
       <p class="scroll-hint" id="scroll-hint">Прокрутите таблицу вправо, чтобы увидеть остальные столбцы.</p>
       <div class="table-scroll" role="region" aria-labelledby="results-title" tabindex="0">
         <table class="run-table">
-          <caption class="visually-hidden">Архив прогонов E4</caption>
+          <caption class="visually-hidden">Прогоны $code</caption>
           <thead>
             <tr>
               <th scope="col" data-sort="scenario">Сценарий</th>
-              <th scope="col" data-sort="experiment">Эксперимент</th>
               <th scope="col" data-sort="length" data-number>n</th>
               <th scope="col" data-sort="channel">Канал</th>
               <th scope="col" data-sort="model">Модель</th>
               <th scope="col" data-sort="time" data-number aria-sort="descending">Время (МСК)</th>
-              <th scope="col" data-sort="answers" data-number>Оба ответа</th>
-              <th scope="col" data-sort="execution" data-number>Точное исполнение</th>
+              <th scope="col" data-sort="answers" data-number>Консистентность</th>
+              <th scope="col" data-sort="execution" data-number>Согласованность с протоколом</th>
               <th scope="col" data-sort="rounds" data-number>Средние раунды</th>
               <th scope="col" data-sort="status">Статус</th>
             </tr>
